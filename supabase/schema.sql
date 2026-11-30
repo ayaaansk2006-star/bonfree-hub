@@ -30,14 +30,54 @@ begin
   raise exception using message = p_message, hint = p_code, errcode = 'P0001';
 end $$;
 
--- Keep digits and an optional leading "+". Returns NULL for empty input.
+-- Canonical mobile number (E.164, e.g. +919876543210).
+--   • "+<country><number>" or "00<country><number>" is kept as international.
+--   • A national number (10 digits, optional leading 0) gets the store's default
+--     country code (app_settings.phone_country_code, default 91 = India).
+--   • For India, mobile numbers must start with 6, 7, 8 or 9.
+-- Returns NULL if the input is not a recognisable mobile number.
+create or replace function public.canonical_phone(p text)
+returns text language plpgsql stable as $$
+declare
+  raw  text := btrim(coalesce(p, ''));
+  d    text := regexp_replace(raw, '[^0-9]', '', 'g');
+  cc   text;
+  nat  text;
+begin
+  if d = '' then return null; end if;
+  if raw like '+%' or raw like '00%' then
+    if raw like '00%' then d := substr(d, 3); end if;
+    if d ~ '^[1-9][0-9]{7,14}$' then
+      if d like '91%' and char_length(d) = 12 and substr(d, 3, 1) !~ '[6-9]' then return null; end if;
+      return '+' || d;
+    end if;
+    return null;
+  end if;
+  begin
+    select coalesce(nullif(phone_country_code, ''), '91') into cc from public.app_settings where id = 1;
+  exception when others then cc := null;
+  end;
+  cc := coalesce(cc, '91');
+  d := ltrim(d, '0');
+  if char_length(d) = 10 then nat := d;
+  elsif d like cc || '%' and char_length(d) = char_length(cc) + 10 then nat := substr(d, char_length(cc) + 1);
+  else return null;
+  end if;
+  if cc = '91' and nat !~ '^[6-9]' then return null; end if;
+  return '+' || cc || nat;
+end $$;
+
+-- Phone normaliser used everywhere (profiles trigger, lookups). Prefers the
+-- canonical form; falls back to "digits with optional +" for legacy values.
 create or replace function public.normalize_phone(p text)
-returns text language sql immutable as $$
-  select case
-    when p is null or regexp_replace(p, '[^0-9]', '', 'g') = '' then null
-    else (case when btrim(p) like '+%' then '+' else '' end) || regexp_replace(p, '[^0-9]', '', 'g')
-  end
-$$;
+returns text language plpgsql stable as $$
+declare v text;
+begin
+  if p is null or regexp_replace(p, '[^0-9]', '', 'g') = '' then return null; end if;
+  v := public.canonical_phone(p);
+  if v is not null then return v; end if;
+  return (case when btrim(p) like '+%' then '+' else '' end) || regexp_replace(p, '[^0-9]', '', 'g');
+end $$;
 
 -- Random code from an unambiguous alphabet (no 0/O, 1/I). Uses
 -- gen_random_uuid() (cryptographically random) as the entropy source.
@@ -74,14 +114,27 @@ create table if not exists public.app_settings (
   updated_at     timestamptz not null default now(),
   updated_by     uuid
 );
+-- v2: storefront / review / social settings (added to existing installs too)
+alter table public.app_settings add column if not exists tagline            text check (tagline is null or char_length(tagline) <= 120);
+alter table public.app_settings add column if not exists phone_country_code text not null default '91' check (phone_country_code ~ '^[1-9][0-9]{0,3}$');
+alter table public.app_settings add column if not exists google_review_url  text check (google_review_url is null or google_review_url ~ '^https://[^\s<>"]{4,400}$');
+alter table public.app_settings add column if not exists maps_url           text check (maps_url is null or maps_url ~ '^https://[^\s<>"]{4,400}$');
+alter table public.app_settings add column if not exists instagram_url      text check (instagram_url is null or instagram_url ~ '^https://(www\.)?instagram\.com/[^\s<>"]{1,200}$');
+alter table public.app_settings add column if not exists whatsapp_number    text check (whatsapp_number is null or whatsapp_number ~ '^\+?[0-9]{7,15}$');
+alter table public.app_settings add column if not exists latitude           numeric(9,6) check (latitude is null or latitude between -90 and 90);
+alter table public.app_settings add column if not exists longitude          numeric(9,6) check (longitude is null or longitude between -180 and 180);
 
--- One profile per auth user. Created automatically by a trigger on sign-up.
+-- One profile per PERSON.
+--   • Loyalty customers (v2) are identified by their mobile number only — no
+--     auth account, no name, no email. Created by card_open().
+--   • Staff/admins (and legacy email customers) have an auth account whose id
+--     equals profiles.id (created by the on_auth_user_created trigger).
 create table if not exists public.profiles (
-  id               uuid primary key references auth.users(id) on delete cascade,
+  id               uuid primary key default gen_random_uuid(),
   membership_id    text not null unique check (membership_id ~ '^BFH-[A-Z0-9]{6}$'),
-  full_name        text not null check (char_length(full_name) between 2 and 80),
+  full_name        text check (full_name is null or char_length(full_name) between 2 and 80),
   phone            text unique check (phone is null or phone ~ '^\+?[0-9]{7,15}$'),
-  email            text not null unique,
+  email            text unique,
   date_of_birth    date check (date_of_birth is null or date_of_birth > date '1900-01-01'),
   role             text not null default 'customer' check (role in ('customer', 'staff', 'admin')),
   is_active        boolean not null default true,
@@ -90,6 +143,24 @@ create table if not exists public.profiles (
   updated_at       timestamptz not null default now()
 );
 
+-- v2 upgrade of existing installs: phone-only customers have no auth account.
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+           where conrelid = 'public.profiles'::regclass and contype = 'f'
+             and confrelid = 'auth.users'::regclass loop
+    execute format('alter table public.profiles drop constraint %I', c);
+  end loop;
+end $$;
+alter table public.profiles alter column id set default gen_random_uuid();
+alter table public.profiles alter column email drop not null;
+alter table public.profiles alter column full_name drop not null;
+alter table public.profiles add column if not exists qr_token      text;
+alter table public.profiles add column if not exists signup_source text not null default 'legacy';
+alter table public.profiles add column if not exists verified_at   timestamptz; -- card confirmed in store by staff
+alter table public.profiles add column if not exists last_seen_at  timestamptz;
+
 -- Extra data for staff/admin accounts, including permissions.
 create table if not exists public.staff (
   profile_id  uuid primary key references public.profiles(id) on delete cascade,
@@ -97,12 +168,26 @@ create table if not exists public.staff (
   permissions text[] not null default '{}'::text[] check (permissions <@ array[
                 'award_stamps', 'process_redemptions', 'view_customers', 'manage_customers',
                 'manage_programmes', 'manage_rewards', 'manage_campaigns', 'manage_surveys',
-                'view_reports']::text[]),
+                'view_reports', 'manage_content', 'view_feedback']::text[]),
   is_active   boolean not null default true,
   created_by  uuid references public.profiles(id) on delete set null,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+
+-- v2: refresh the permission list on existing installs.
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+           where conrelid = 'public.staff'::regclass and contype = 'c' and pg_get_constraintdef(oid) like '%permissions%' loop
+    execute format('alter table public.staff drop constraint %I', c);
+  end loop;
+  alter table public.staff add constraint staff_permissions_check check (permissions <@ array[
+    'award_stamps', 'process_redemptions', 'view_customers', 'manage_customers',
+    'manage_programmes', 'manage_rewards', 'manage_campaigns', 'manage_surveys',
+    'view_reports', 'manage_content', 'view_feedback']::text[]);
+end $$;
 
 create table if not exists public.loyalty_programmes (
   id                         uuid primary key default gen_random_uuid(),
@@ -158,6 +243,20 @@ create table if not exists public.campaigns (
   updated_at       timestamptz not null default now(),
   check (ends_at > starts_at)
 );
+-- v2: offers shown on the public website / member card
+alter table public.campaigns add column if not exists audience  text not null default 'public';
+alter table public.campaigns add column if not exists image_url text;
+alter table public.campaigns add column if not exists terms     text;
+alter table public.campaigns add column if not exists badge     text;
+do $$ begin
+  alter table public.campaigns add constraint campaigns_audience_check check (audience in ('public', 'members'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table public.campaigns add constraint campaigns_v2_text_check check (
+    (image_url is null or (char_length(image_url) <= 500 and image_url ~ '^(https://|assets/)[^\s<>"'']+$'))
+    and (terms is null or char_length(terms) <= 500)
+    and (badge is null or char_length(badge) <= 24));
+exception when duplicate_object then null; end $$;
 create index if not exists campaigns_window_idx on public.campaigns (starts_at, ends_at) where is_active;
 
 create table if not exists public.purchases (
@@ -216,6 +315,10 @@ create table if not exists public.rewards (
   check (programme_id is null or required_stamps is not null),
   check (valid_from is null or valid_until is null or valid_until > valid_from)
 );
+alter table public.rewards add column if not exists terms text;
+do $$ begin
+  alter table public.rewards add constraint rewards_terms_check check (terms is null or char_length(terms) <= 300);
+exception when duplicate_object then null; end $$;
 create index if not exists rewards_programme_idx on public.rewards (programme_id, required_stamps);
 
 create table if not exists public.customer_rewards (
@@ -302,6 +405,133 @@ create index if not exists profiles_created_idx on public.profiles (created_at d
 create index if not exists profiles_role_idx on public.profiles (role);
 
 -- -----------------------------------------------------------------------------
+-- 1b. V2 TABLES — phone-based loyalty, devices, feedback, QR stats, content
+-- -----------------------------------------------------------------------------
+
+-- Every card gets a random, rotatable QR token. The membership QR shows
+-- BONFREEHUB:CARD:<qr_token> — it cannot be derived from the phone number or
+-- membership ID, and the customer can regenerate it at any time.
+alter table public.profiles alter column qr_token set default public.random_code(12);
+do $$
+declare r record;
+begin
+  for r in select id from public.profiles where qr_token is null loop
+    update public.profiles set qr_token = public.random_code(12) where id = r.id;
+  end loop;
+end $$;
+alter table public.profiles alter column qr_token set not null;
+do $$ begin
+  alter table public.profiles add constraint profiles_qr_token_key unique (qr_token);
+exception when duplicate_object or duplicate_table then null; end $$;
+do $$ begin
+  alter table public.profiles add constraint profiles_signup_source_check
+    check (signup_source in ('legacy', 'qr', 'web', 'staff'));
+exception when duplicate_object then null; end $$;
+
+-- Convert existing phone numbers to the canonical +<country><number> form
+-- (skips any value that would collide with another member).
+do $$
+declare r record; v text;
+begin
+  for r in select id, phone from public.profiles where phone is not null loop
+    v := public.canonical_phone(r.phone);
+    if v is not null and v <> r.phone and not exists (select 1 from public.profiles where phone = v) then
+      begin
+        update public.profiles set phone = v where id = r.id;
+      exception when unique_violation then null;
+      end;
+    end if;
+  end loop;
+end $$;
+
+-- Trusted devices. The browser keeps a random 256-bit token; the database
+-- stores only its SHA-256 hash. A device is either:
+--   active  — may open the card (new card on this device, or approved by staff)
+--   pending — waiting for staff to confirm the 6-digit link code in store
+--   revoked / expired
+create table if not exists public.customer_devices (
+  id              uuid primary key default gen_random_uuid(),
+  customer_id     uuid not null references public.profiles(id) on delete cascade,
+  token_hash      text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  status          text not null default 'pending' check (status in ('pending', 'active', 'revoked', 'expired')),
+  link_code       text check (link_code is null or link_code ~ '^[0-9]{6}$'),
+  link_expires_at timestamptz,
+  link_attempts   int not null default 0,
+  device_label    text check (device_label is null or char_length(device_label) <= 80),
+  verified_via    text check (verified_via is null or verified_via in ('new_card', 'staff')),
+  verified_by     uuid references public.profiles(id) on delete set null,
+  created_at      timestamptz not null default now(),
+  verified_at     timestamptz,
+  last_seen_at    timestamptz,
+  revoked_at      timestamptz
+);
+create index if not exists customer_devices_customer_idx on public.customer_devices (customer_id, status);
+
+-- Fixed-window rate limiting for anonymous endpoints (subjects are hashed).
+create table if not exists public.rate_limits (
+  bucket       text not null,
+  subject      text not null,
+  window_start timestamptz not null,
+  hits         int not null default 0,
+  primary key (bucket, subject, window_start)
+);
+create index if not exists rate_limits_window_idx on public.rate_limits (window_start);
+
+-- Store feedback. Voluntary, anonymous, NOT linked to loyalty rewards.
+create table if not exists public.feedback (
+  id          uuid primary key default gen_random_uuid(),
+  rating      int not null check (rating between 1 and 5),
+  comment     text check (comment is null or char_length(comment) <= 1000),
+  source      text not null default 'web' check (source in ('web', 'qr', 'card')),
+  status      text not null default 'new' check (status in ('new', 'reviewed', 'archived')),
+  admin_note  text check (admin_note is null or char_length(admin_note) <= 500),
+  ip_hash     text,
+  reviewed_by uuid references public.profiles(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at  timestamptz not null default now()
+);
+create index if not exists feedback_created_idx on public.feedback (created_at desc);
+
+-- Physical store QR scans (counted once per visitor per source per 30 min).
+create table if not exists public.qr_scans (
+  id           bigint generated always as identity primary key,
+  source       text not null check (source ~ '^[a-z0-9-]{1,30}$'),
+  visitor_hash text,
+  ip_hash      text,
+  created_at   timestamptz not null default now()
+);
+create index if not exists qr_scans_created_idx on public.qr_scans (created_at desc);
+create index if not exists qr_scans_visitor_idx on public.qr_scans (visitor_hash, source, created_at desc);
+
+-- Website content blocks editable in Admin → Website Content.
+create table if not exists public.site_content (
+  key        text primary key check (key ~ '^[a-z0-9_.-]{2,60}$'),
+  value      jsonb not null check (jsonb_typeof(value) = 'object' and pg_column_size(value) < 20000),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references public.profiles(id) on delete set null
+);
+
+-- Streetwear drops & collections shown on the website (no e-commerce).
+create table if not exists public.catalog_items (
+  id           uuid primary key default gen_random_uuid(),
+  kind         text not null check (kind in ('drop', 'collection')),
+  title        text not null check (char_length(title) between 2 and 80),
+  subtitle     text check (subtitle is null or char_length(subtitle) <= 120),
+  description  text check (description is null or char_length(description) <= 600),
+  category     text check (category is null or char_length(category) <= 40),
+  image_url    text check (image_url is null or (char_length(image_url) <= 500 and image_url ~ '^(https://|assets/)[^\s<>"'']+$')),
+  badge        text check (badge is null or char_length(badge) <= 24),
+  price_label  text check (price_label is null or char_length(price_label) <= 40),
+  release_at   timestamptz,
+  sort_order   int not null default 0,
+  is_published boolean not null default true,
+  created_by   uuid references public.profiles(id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists catalog_items_kind_idx on public.catalog_items (kind, sort_order, created_at desc);
+
+-- -----------------------------------------------------------------------------
 -- 2. PERMISSION HELPERS (used by RLS policies and functions)
 -- -----------------------------------------------------------------------------
 
@@ -342,7 +572,7 @@ returns jsonb language sql stable security definer set search_path = public as $
       'permissions', case
         when p.role = 'admin' then to_jsonb(array['award_stamps','process_redemptions','view_customers','manage_customers',
                                                   'manage_programmes','manage_rewards','manage_campaigns','manage_surveys',
-                                                  'view_reports','manage_staff','manage_settings'])
+                                                  'view_reports','manage_content','view_feedback','manage_staff','manage_settings'])
         when p.role = 'staff' and coalesce(s.is_active, false) then to_jsonb(s.permissions)
         else '[]'::jsonb end)
     from profiles p left join staff s on s.profile_id = p.id
@@ -369,7 +599,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['profiles','staff','loyalty_programmes','loyalty_cards','campaigns','rewards','surveys','app_settings'] loop
+  foreach t in array array['profiles','staff','loyalty_programmes','loyalty_cards','campaigns','rewards','surveys','app_settings','catalog_items','site_content'] loop
     execute format('drop trigger if exists trg_%1$s_updated_at on public.%1$I', t);
     execute format('create trigger trg_%1$s_updated_at before update on public.%1$I for each row execute function public.set_updated_at()', t);
   end loop;
@@ -433,6 +663,32 @@ do $$ begin
   end if;
 end $$;
 
+-- Deleting a staff auth account removes its profile (as the old FK cascade did).
+create or replace function public.handle_user_deleted()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  delete from profiles where id = old.id;
+  return old;
+end $$;
+
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgname = 'on_auth_user_deleted' and tgrelid = 'auth.users'::regclass) then
+    create trigger on_auth_user_deleted after delete on auth.users
+      for each row execute function public.handle_user_deleted();
+  end if;
+end $$;
+
+-- Who last edited a website content block.
+create or replace function public.site_content_stamp()
+returns trigger language plpgsql as $$
+begin
+  new.updated_by := auth.uid();
+  return new;
+end $$;
+drop trigger if exists trg_site_content_stamp on public.site_content;
+create trigger trg_site_content_stamp before insert or update on public.site_content
+  for each row execute function public.site_content_stamp();
+
 -- Profile safety rules that apply to ALL updates (including from the API).
 create or replace function public.profiles_guard()
 returns trigger language plpgsql security definer set search_path = public as $$
@@ -460,7 +716,8 @@ create or replace function public.audit_config_change()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare v_id text;
 begin
-  v_id := case when tg_op = 'DELETE' then (to_jsonb(old) ->> 'id') else (to_jsonb(new) ->> 'id') end;
+  v_id := case when tg_op = 'DELETE' then coalesce(to_jsonb(old) ->> 'id', to_jsonb(old) ->> 'key')
+               else coalesce(to_jsonb(new) ->> 'id', to_jsonb(new) ->> 'key') end;
   insert into audit_logs (actor_id, action, entity, entity_id, details)
   values ((select id from profiles where id = auth.uid()),
           lower(tg_table_name) || '.' || lower(tg_op), tg_table_name, v_id,
@@ -473,7 +730,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['loyalty_programmes','rewards','campaigns','surveys','app_settings'] loop
+  foreach t in array array['loyalty_programmes','rewards','campaigns','surveys','app_settings','catalog_items','site_content'] loop
     execute format('drop trigger if exists trg_%1$s_audit on public.%1$I', t);
     execute format('create trigger trg_%1$s_audit after insert or update or delete on public.%1$I for each row execute function public.audit_config_change()', t);
   end loop;
@@ -524,7 +781,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['loyalty_programmes','rewards','campaigns','surveys'] loop
+  foreach t in array array['loyalty_programmes','rewards','campaigns','surveys','catalog_items'] loop
     execute format('drop trigger if exists trg_%1$s_created_by on public.%1$I', t);
     execute format('create trigger trg_%1$s_created_by before insert on public.%1$I for each row execute function public.set_created_by()', t);
   end loop;
@@ -700,7 +957,14 @@ select p.id, p.membership_id, p.full_name, p.email, p.phone, p.date_of_birth, p.
        (select count(*) from public.purchases pu where pu.customer_id = p.id)::int as purchase_count,
        (select max(t.created_at) from public.stamp_transactions t where t.customer_id = p.id) as last_stamp_at,
        (select count(*) from public.customer_rewards cr where cr.customer_id = p.id
-          and cr.status in ('unlocked', 'redemption_requested'))::int as open_rewards
+          and cr.status in ('unlocked', 'redemption_requested'))::int as open_rewards,
+       -- v2 columns (appended so existing installs can CREATE OR REPLACE)
+       p.signup_source, p.verified_at, p.last_seen_at,
+       (select count(*) from public.customer_devices d where d.customer_id = p.id and d.status = 'active')::int as active_devices,
+       (select count(*) from public.customer_devices d where d.customer_id = p.id and d.status = 'pending'
+          and d.link_expires_at > now())::int as pending_devices,
+       (select count(distinct (t.created_at at time zone 'UTC')::date) from public.stamp_transactions t
+          where t.customer_id = p.id and t.status = 'completed')::int as visit_days
 from public.profiles p
 left join lateral (
   select lc.stamps_collected, lc.stamps_required
@@ -711,7 +975,8 @@ left join lateral (
 where p.role = 'customer';
 
 create or replace view public.admin_stamp_transactions with (security_invoker = true) as
-select t.*, c.full_name as customer_name, c.membership_id, s.full_name as staff_name, cp.title as campaign_title
+select t.*, c.full_name as customer_name, c.membership_id, s.full_name as staff_name, cp.title as campaign_title,
+       c.phone as customer_phone
 from public.stamp_transactions t
 join public.profiles c on c.id = t.customer_id
 left join public.profiles s on s.id = t.staff_id
@@ -719,7 +984,7 @@ left join public.campaigns cp on cp.id = t.campaign_id;
 
 create or replace view public.admin_purchases with (security_invoker = true) as
 select pu.*, c.full_name as customer_name, c.membership_id, s.full_name as staff_name,
-       t.stamps_awarded, t.status as stamp_status
+       t.stamps_awarded, t.status as stamp_status, c.phone as customer_phone
 from public.purchases pu
 join public.profiles c on c.id = pu.customer_id
 left join public.profiles s on s.id = pu.recorded_by
@@ -814,71 +1079,6 @@ begin
 
   if v_row.id is null then return null; end if;
   return jsonb_build_object('id', v_row.id, 'title', r.title, 'voucher_code', v_row.voucher_code, 'expires_at', v_row.expires_at);
-end $$;
-
--- Find customers by QR payload, membership ID, phone, email, or name.
-create or replace function public.lookup_customer(p_query text)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare
-  q       text := btrim(coalesce(p_query, ''));
-  v_digits text;
-  v_ids   uuid[];
-  v_prog  loyalty_programmes%rowtype;
-  v_like  text;
-begin
-  if not (public.has_permission('award_stamps') or public.has_permission('process_redemptions')
-          or public.has_permission('view_customers')) then
-    perform public._fail('NOT_AUTHORISED', 'You do not have permission to look up customers.');
-  end if;
-  if char_length(q) < 2 or char_length(q) > 120 then
-    perform public._fail('INVALID_QUERY', 'Enter at least 2 characters.');
-  end if;
-
-  -- Strip the QR prefix if a scanned payload was passed in.
-  if upper(q) like 'BONFREEHUB:MEMBER:%' then q := substr(q, char_length('BONFREEHUB:MEMBER:') + 1); end if;
-  v_digits := regexp_replace(q, '[^0-9]', '', 'g');
-
-  perform public.expire_rewards();
-
-  select array_agg(id) into v_ids from (
-    select id from profiles
-    where role = 'customer' and (
-          membership_id = upper(q)
-       or lower(email) = lower(q)
-       or (char_length(v_digits) >= 7 and regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') = v_digits))
-    limit 10) s;
-
-  -- Fall back to a partial name / membership search (manual lookup).
-  if v_ids is null then
-    v_like := '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%';
-    select array_agg(id) into v_ids from (
-      select id from profiles
-      where role = 'customer' and (full_name ilike v_like or membership_id ilike v_like)
-      order by full_name limit 10) s;
-  end if;
-
-  select * into v_prog from loyalty_programmes where is_active limit 1;
-
-  return coalesce((
-    select jsonb_agg(jsonb_build_object(
-      'id', p.id, 'membership_id', p.membership_id, 'full_name', p.full_name, 'email', p.email,
-      'phone', p.phone, 'is_active', p.is_active, 'created_at', p.created_at,
-      'card', (select jsonb_build_object('id', c.id, 'stamps_collected', c.stamps_collected, 'stamps_required', c.stamps_required)
-               from loyalty_cards c where c.customer_id = p.id and c.programme_id = v_prog.id and c.status = 'active' limit 1),
-      'programme', case when v_prog.id is null then null else jsonb_build_object(
-                     'id', v_prog.id, 'name', v_prog.name, 'stamps_required', v_prog.stamps_required,
-                     'min_purchase_amount', v_prog.min_purchase_amount, 'cooldown_minutes', v_prog.cooldown_minutes) end,
-      'total_stamps', (select coalesce(sum(t.stamps_awarded), 0) from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
-      'last_stamp_at', (select max(t.created_at) from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
-      'cooldown_until', (select max(t.created_at) + make_interval(mins => coalesce(v_prog.cooldown_minutes, 0))
-                         from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
-      'open_rewards', coalesce((select jsonb_agg(jsonb_build_object(
-                          'id', cr.id, 'title', r.title, 'voucher_code', cr.voucher_code, 'status', cr.status,
-                          'expires_at', cr.expires_at) order by cr.unlocked_at)
-                        from customer_rewards cr join rewards r on r.id = cr.reward_id
-                        where cr.customer_id = p.id and cr.status in ('unlocked', 'redemption_requested')), '[]'::jsonb)
-    ) order by p.full_name)
-    from profiles p where p.id = any (v_ids)), '[]'::jsonb);
 end $$;
 
 -- ★ THE core operation: award stamps for a verified purchase.
@@ -1401,43 +1601,6 @@ begin
       from survey_questions q where q.survey_id = p_survey_id), '[]'::jsonb));
 end $$;
 
--- Dashboard numbers for the admin overview.
-create or replace function public.admin_overview()
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare v_tz text;
-begin
-  if not public.has_permission('view_reports') then perform public._fail('NOT_AUTHORISED', 'You do not have permission to view reports.'); end if;
-  perform public.expire_rewards();
-  select timezone into v_tz from app_settings where id = 1;
-  v_tz := coalesce(v_tz, 'UTC');
-  return jsonb_build_object(
-    'total_customers',    (select count(*) from profiles where role = 'customer'),
-    'active_customers',   (select count(distinct customer_id) from stamp_transactions where status = 'completed' and created_at > now() - interval '90 days'),
-    'total_cards',        (select count(*) from loyalty_cards),
-    'completed_cards',    (select count(*) from loyalty_cards where status = 'completed'),
-    'stamps_issued',      (select coalesce(sum(stamps_awarded), 0) from stamp_transactions where status = 'completed'),
-    'rewards_unlocked',   (select count(*) from customer_rewards where status <> 'cancelled'),
-    'rewards_redeemed',   (select count(*) from customer_rewards where status = 'redeemed'),
-    'pending_redemptions',(select count(*) from customer_rewards where status = 'redemption_requested'),
-    'qualifying_purchases',(select count(*) from purchases where qualified),
-    'purchase_value',     (select coalesce(sum(amount), 0) from purchases where qualified),
-    'growth', coalesce((
-      select jsonb_agg(jsonb_build_object('day', d.day, 'registrations', d.n) order by d.day) from (
-        select g.day::date as day,
-               (select count(*) from profiles p where p.role = 'customer' and (p.created_at at time zone v_tz)::date = g.day::date) as n
-        from generate_series((now() at time zone v_tz)::date - 29, (now() at time zone v_tz)::date, interval '1 day') g(day)) d), '[]'::jsonb),
-    'recent_customers', coalesce((select jsonb_agg(x) from (
-        select id, full_name, membership_id, created_at from profiles where role = 'customer' order by created_at desc limit 6) x), '[]'::jsonb),
-    'recent_transactions', coalesce((select jsonb_agg(x) from (
-        select id, customer_name, membership_id, staff_name, purchase_reference, purchase_amount, stamps_awarded, status, created_at
-        from admin_stamp_transactions order by created_at desc limit 8) x), '[]'::jsonb),
-    'recent_redemptions', coalesce((select jsonb_agg(x) from (
-        select id, customer_name, reward_title, voucher_code, status, requested_at, redeemed_at, redeemed_by_name
-        from admin_customer_rewards where status in ('redeemed', 'redemption_requested')
-        order by coalesce(redeemed_at, requested_at) desc limit 6) x), '[]'::jsonb)
-  );
-end $$;
-
 -- Reports & analytics. p_report is one of the names below.
 create or replace function public.report(p_report text, p_from date default null, p_to date default null)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -1541,6 +1704,824 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
+-- 6b. V2 — PHONE-BASED DIGITAL STAMP CARD (no customer login / signup)
+-- -----------------------------------------------------------------------------
+--  Customer journey: scan store QR → enter mobile number → card_open().
+--    • New number      → card created, this device is trusted immediately.
+--    • Known number on a trusted device → card returned.
+--    • Known number on a NEW device     → a 6-digit code is shown; staff confirm
+--      it in store (staff_approve_device). Until then nothing but the masked
+--      number is revealed.
+--  Customers can never add stamps or redeem rewards themselves — only signed-in
+--  staff can, via award_stamps / complete_redemption.
+-- -----------------------------------------------------------------------------
+
+-- Private random salt for hashing IPs / identifiers (never readable via the API).
+create table if not exists public.app_secrets (
+  id        int primary key default 1 check (id = 1),
+  hash_salt text not null default encode(sha256(convert_to(gen_random_uuid()::text || clock_timestamp()::text, 'UTF8')), 'hex')
+);
+insert into public.app_secrets (id) values (1) on conflict (id) do nothing;
+
+create or replace function public._sha(p text)
+returns text language sql immutable as $$
+  select encode(sha256(convert_to(coalesce(p, ''), 'UTF8')), 'hex')
+$$;
+
+create or replace function public._salted(p text)
+returns text language sql stable security definer set search_path = public as $$
+  select public._sha((select hash_salt from app_secrets where id = 1) || ':' || coalesce(p, ''))
+$$;
+
+-- Hashed client IP from the API gateway headers (NULL when unavailable,
+-- e.g. in the SQL editor — then the IP-based limit is skipped).
+create or replace function public._client_ip_hash()
+returns text language plpgsql stable security definer set search_path = public as $$
+declare h jsonb; ip text;
+begin
+  begin
+    h := nullif(current_setting('request.headers', true), '')::jsonb;
+  exception when others then h := null;
+  end;
+  if h is null then return null; end if;
+  ip := coalesce(nullif(btrim(h ->> 'cf-connecting-ip'), ''),
+                 nullif(btrim(split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)), ''),
+                 nullif(btrim(h ->> 'x-real-ip'), ''));
+  if ip is null then return null; end if;
+  return public._salted('ip:' || ip);
+end $$;
+
+-- Fixed-window rate limiter. Raises RATE_LIMITED when the window is full.
+create or replace function public._rate_limit(p_bucket text, p_subject text, p_max int, p_window_seconds int)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_start timestamptz; v_hits int;
+begin
+  if p_subject is null then return; end if;
+  v_start := to_timestamp(floor(extract(epoch from now()) / p_window_seconds) * p_window_seconds);
+  insert into rate_limits (bucket, subject, window_start, hits) values (p_bucket, p_subject, v_start, 1)
+  on conflict (bucket, subject, window_start) do update set hits = rate_limits.hits + 1
+  returning hits into v_hits;
+  if random() < 0.02 then
+    delete from rate_limits where window_start < now() - interval '2 days';
+  end if;
+  if v_hits > p_max then
+    perform public._fail('RATE_LIMITED', 'Too many attempts. Please wait a few minutes and try again.');
+  end if;
+end $$;
+
+-- "+91 ••••• •3210"
+create or replace function public._mask_phone(p text)
+returns text language sql immutable as $$
+  select case
+    when p is null then null
+    when char_length(p) > 10 then left(p, char_length(p) - 10) || ' ••••• •' || right(p, 4)
+    else '••••••' || right(p, 4) end
+$$;
+
+create or replace function public._new_device_token()
+returns text language sql volatile as $$
+  select 'bfd_' || replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '')
+$$;
+
+create or replace function public._link_code()
+returns text language sql volatile as $$
+  select lpad(((('x' || lpad(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8), 16, '0'))::bit(64)::bigint) % 1000000)::text, 6, '0')
+$$;
+
+create or replace function public._new_membership_id()
+returns text language plpgsql volatile security definer set search_path = public as $$
+declare v text;
+begin
+  loop
+    v := 'BFH-' || public.random_code(6);
+    exit when not exists (select 1 from profiles where membership_id = v);
+  end loop;
+  return v;
+end $$;
+
+-- The active trusted device for a token (or a row of NULLs).
+create or replace function public._active_device(p_token text)
+returns public.customer_devices language plpgsql security definer set search_path = public as $$
+declare d customer_devices%rowtype;
+begin
+  if p_token is null or p_token !~ '^bfd_[0-9a-f]{64}$' then return d; end if;
+  select * into d from customer_devices where token_hash = public._sha(p_token) and status = 'active';
+  if not found then return d; end if;
+  if coalesce(d.last_seen_at, d.created_at) < now() - interval '400 days' then
+    update customer_devices set status = 'expired' where id = d.id;
+    d := null;
+  end if;
+  return d;
+end $$;
+
+-- Everything the customer's card screen shows. Never includes staff data.
+create or replace function public._card_payload(p_customer uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  c    profiles%rowtype;
+  prog loyalty_programmes%rowtype;
+  card loyalty_cards%rowtype;
+begin
+  perform public.expire_rewards();
+  select * into c from profiles where id = p_customer;
+  select * into prog from loyalty_programmes
+   where is_active and (valid_from is null or valid_from <= now()) and (valid_until is null or valid_until > now())
+   limit 1;
+  if prog.id is not null then
+    select * into card from loyalty_cards
+     where customer_id = c.id and programme_id = prog.id and status = 'active'
+     order by created_at desc limit 1;
+  end if;
+
+  return jsonb_build_object(
+    'membership_id', c.membership_id,
+    'masked_phone',  public._mask_phone(c.phone),
+    'phone_last4',   right(c.phone, 4),
+    'qr_payload',    'BONFREEHUB:CARD:' || c.qr_token,
+    'member_since',  c.created_at,
+    'verified',      c.verified_at is not null,
+    'programme', case when prog.id is null then null else jsonb_build_object(
+        'name', prog.name, 'description', prog.description, 'reward_description', prog.reward_description,
+        'stamps_required', prog.stamps_required, 'min_purchase_amount', prog.min_purchase_amount,
+        'stamps_per_purchase', prog.stamps_per_purchase, 'amount_per_stamp', prog.amount_per_stamp,
+        'max_stamps_per_transaction', prog.max_stamps_per_transaction) end,
+    'card', jsonb_build_object(
+        'stamps_collected', coalesce(card.stamps_collected, 0),
+        'stamps_required',  coalesce(card.stamps_required, prog.stamps_required, 10)),
+    'completed_cards', (select count(*) from loyalty_cards where customer_id = c.id and status = 'completed'),
+    'total_stamps',    (select coalesce(sum(stamps_awarded), 0) from stamp_transactions where customer_id = c.id and status = 'completed'),
+    'visits',          (select count(*) from stamp_transactions where customer_id = c.id and status = 'completed'),
+    'milestones', coalesce((
+        select jsonb_agg(jsonb_build_object('required_stamps', r.required_stamps, 'title', r.title, 'description', r.description,
+                                            'reward_type', r.reward_type, 'value', r.value, 'terms', r.terms) order by r.required_stamps)
+        from rewards r
+        where prog.id is not null and r.programme_id = prog.id and r.is_active
+          and (r.valid_until is null or r.valid_until > now())), '[]'::jsonb),
+    'rewards', coalesce((
+        select jsonb_agg(jsonb_build_object('id', cr.id, 'title', r.title, 'description', r.description, 'reward_type', r.reward_type,
+                                            'value', r.value, 'terms', r.terms, 'voucher_code', cr.voucher_code, 'status', cr.status,
+                                            'unlocked_at', cr.unlocked_at, 'expires_at', cr.expires_at) order by cr.unlocked_at desc)
+        from customer_rewards cr join rewards r on r.id = cr.reward_id
+        where cr.customer_id = c.id and cr.status in ('unlocked', 'redemption_requested')), '[]'::jsonb),
+    'reward_history', coalesce((
+        select jsonb_agg(to_jsonb(x) order by x.at desc) from (
+          select r.title, cr.status, cr.voucher_code, cr.unlocked_at, cr.redeemed_at, cr.expires_at,
+                 coalesce(cr.redeemed_at, cr.expires_at, cr.unlocked_at) as at
+          from customer_rewards cr join rewards r on r.id = cr.reward_id
+          where cr.customer_id = c.id and cr.status in ('redeemed', 'expired', 'cancelled')
+          order by coalesce(cr.redeemed_at, cr.expires_at, cr.unlocked_at) desc limit 30) x), '[]'::jsonb),
+    'stamp_history', coalesce((
+        select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
+          select t.created_at, t.stamps_awarded, t.status, t.purchase_reference, cp.title as campaign
+          from stamp_transactions t left join campaigns cp on cp.id = t.campaign_id
+          where t.customer_id = c.id order by t.created_at desc limit 30) x), '[]'::jsonb),
+    'offers', coalesce((
+        select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'description', o.description, 'campaign_type', o.campaign_type,
+                                            'audience', o.audience, 'badge', o.badge, 'image_url', o.image_url, 'terms', o.terms,
+                                            'stamp_multiplier', o.stamp_multiplier, 'bonus_stamps', o.bonus_stamps, 'ends_at', o.ends_at)
+                         order by o.audience, o.ends_at)
+        from campaigns o where o.is_active and now() >= o.starts_at and now() < o.ends_at), '[]'::jsonb)
+  );
+end $$;
+
+-- ★ Customer: open (or create) the stamp card for a mobile number.
+create or replace function public.card_open(p_phone text, p_device_token text default null,
+                                            p_device_label text default null, p_source text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_phone text := public.canonical_phone(p_phone);
+  v_ip    text := public._client_ip_hash();
+  v_cust  profiles%rowtype;
+  d       customer_devices%rowtype;
+  v_token text;
+  v_code  text;
+  v_exp   timestamptz := now() + interval '20 minutes';
+  v_label text := left(nullif(btrim(regexp_replace(coalesce(p_device_label, ''), '[^A-Za-z0-9 ._/()-]', '', 'g')), ''), 80);
+  v_src   text := case when p_source in ('qr', 'web') then p_source else 'web' end;
+begin
+  if v_phone is null then
+    perform public._fail('INVALID_PHONE', 'Please enter a valid 10-digit mobile number.');
+  end if;
+  perform public._rate_limit('card_open_ip', v_ip, 60, 600);
+  perform public._rate_limit('card_open_phone', public._salted('ph:' || v_phone), 15, 600);
+
+  -- Serialise concurrent requests for the same number → never two cards.
+  perform pg_advisory_xact_lock(hashtext('bfh-card:' || v_phone));
+  select * into v_cust from profiles where phone = v_phone;
+
+  if not found then
+    perform public._rate_limit('card_create_ip', v_ip, 25, 3600);
+    insert into profiles (membership_id, phone, signup_source)
+    values (public._new_membership_id(), v_phone, v_src)
+    returning * into v_cust;
+    v_token := public._new_device_token();
+    insert into customer_devices (customer_id, token_hash, status, device_label, verified_via, verified_at, last_seen_at)
+    values (v_cust.id, public._sha(v_token), 'active', v_label, 'new_card', now(), now());
+    update profiles set last_seen_at = now() where id = v_cust.id;
+    insert into audit_logs (actor_id, action, entity, entity_id, details)
+    values (null, 'card.created', 'profiles', v_cust.id::text,
+            jsonb_build_object('membership_id', v_cust.membership_id, 'source', v_src));
+    return jsonb_build_object('status', 'created', 'device_token', v_token, 'card', public._card_payload(v_cust.id));
+  end if;
+
+  if v_cust.role <> 'customer' then
+    perform public._fail('NOT_AVAILABLE', 'This number cannot be used for a loyalty card. Please ask a member of staff.');
+  end if;
+  if not v_cust.is_active then
+    perform public._fail('CARD_INACTIVE', 'This loyalty card has been deactivated. Please speak to a member of staff.');
+  end if;
+
+  d := public._active_device(p_device_token);
+  if d.id is not null and d.customer_id = v_cust.id then
+    update customer_devices set last_seen_at = now() where id = d.id;
+    update profiles set last_seen_at = now() where id = v_cust.id;
+    return jsonb_build_object('status', 'ok', 'device_token', p_device_token, 'card', public._card_payload(v_cust.id));
+  end if;
+
+  -- Known number, unrecognised device → quick in-store confirmation.
+  perform public._rate_limit('link_request_phone', public._salted('ph:' || v_phone), 6, 3600);
+  update customer_devices set status = 'expired', link_code = null
+   where customer_id = v_cust.id and status = 'pending' and link_expires_at <= now();
+  v_token := public._new_device_token();
+  v_code  := public._link_code();
+  insert into customer_devices (customer_id, token_hash, status, link_code, link_expires_at, device_label)
+  values (v_cust.id, public._sha(v_token), 'pending', v_code, v_exp, v_label);
+  return jsonb_build_object('status', 'verify_required', 'device_token', v_token, 'link_code', v_code,
+                            'expires_at', v_exp, 'masked_phone', public._mask_phone(v_phone));
+end $$;
+
+-- Customer: poll a pending device (or re-open an approved one).
+create or replace function public.card_link_status(p_device_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d customer_devices%rowtype;
+begin
+  if p_device_token is null or p_device_token !~ '^bfd_[0-9a-f]{64}$' then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+  perform public._rate_limit('link_poll', public._sha(p_device_token), 400, 3600);
+  select * into d from customer_devices where token_hash = public._sha(p_device_token);
+  if not found then return jsonb_build_object('status', 'invalid'); end if;
+  if d.status = 'active' then
+    if (select is_active from profiles where id = d.customer_id) is not true then
+      return jsonb_build_object('status', 'inactive');
+    end if;
+    update customer_devices set last_seen_at = now() where id = d.id;
+    return jsonb_build_object('status', 'ok', 'card', public._card_payload(d.customer_id));
+  end if;
+  if d.status = 'pending' and d.link_expires_at > now() then
+    return jsonb_build_object('status', 'pending', 'link_code', d.link_code, 'expires_at', d.link_expires_at,
+                              'masked_phone', (select public._mask_phone(phone) from profiles where id = d.customer_id));
+  end if;
+  if d.status = 'pending' then
+    update customer_devices set status = 'expired', link_code = null where id = d.id;
+    return jsonb_build_object('status', 'expired');
+  end if;
+  return jsonb_build_object('status', d.status);
+end $$;
+
+-- Customer: load the card on a trusted device.
+create or replace function public.card_get(p_device_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d customer_devices%rowtype; v_active boolean;
+begin
+  d := public._active_device(p_device_token);
+  if d.id is null then
+    perform public._fail('DEVICE_NOT_TRUSTED', 'Please enter your mobile number to open your card.');
+  end if;
+  perform public._rate_limit('card_get', d.id::text, 600, 3600);
+  select is_active into v_active from profiles where id = d.customer_id;
+  if v_active is not true then
+    perform public._fail('CARD_INACTIVE', 'This loyalty card has been deactivated. Please speak to a member of staff.');
+  end if;
+  if d.last_seen_at is null or d.last_seen_at < now() - interval '1 minute' then
+    update customer_devices set last_seen_at = now() where id = d.id;
+    update profiles set last_seen_at = now() where id = d.customer_id;
+  end if;
+  return jsonb_build_object('status', 'ok', 'card', public._card_payload(d.customer_id));
+end $$;
+
+-- Customer: forget this device ("use another number" / shared phone).
+create or replace function public.card_forget(p_device_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if p_device_token is not null and p_device_token ~ '^bfd_[0-9a-f]{64}$' then
+    update customer_devices set status = 'revoked', revoked_at = now(), link_code = null
+     where token_hash = public._sha(p_device_token) and status in ('active', 'pending');
+  end if;
+  return jsonb_build_object('status', 'forgotten');
+end $$;
+
+-- Customer: issue a fresh membership QR (old screenshots stop working).
+create or replace function public.card_rotate_qr(p_device_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d customer_devices%rowtype; v text;
+begin
+  d := public._active_device(p_device_token);
+  if d.id is null then perform public._fail('DEVICE_NOT_TRUSTED', 'Please enter your mobile number to open your card.'); end if;
+  perform public._rate_limit('rotate_qr', d.customer_id::text, 5, 3600);
+  loop
+    v := public.random_code(12);
+    exit when not exists (select 1 from profiles where qr_token = v);
+  end loop;
+  update profiles set qr_token = v where id = d.customer_id;
+  insert into audit_logs (actor_id, action, entity, entity_id, details)
+  values (null, 'card.qr_rotated', 'profiles', d.customer_id::text, '{}'::jsonb);
+  return jsonb_build_object('qr_payload', 'BONFREEHUB:CARD:' || v);
+end $$;
+
+-- Public: the active programme and its reward milestones (for the website).
+create or replace function public.public_programme()
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select jsonb_build_object(
+      'name', p.name, 'description', p.description, 'reward_description', p.reward_description,
+      'stamps_required', p.stamps_required, 'min_purchase_amount', p.min_purchase_amount,
+      'stamps_per_purchase', p.stamps_per_purchase, 'amount_per_stamp', p.amount_per_stamp,
+      'milestones', coalesce((select jsonb_agg(jsonb_build_object('required_stamps', r.required_stamps, 'title', r.title,
+                                  'description', r.description, 'reward_type', r.reward_type, 'value', r.value) order by r.required_stamps)
+                              from rewards r where r.programme_id = p.id and r.is_active
+                                and (r.valid_until is null or r.valid_until > now())), '[]'::jsonb))
+    from loyalty_programmes p
+    where p.is_active and (p.valid_from is null or p.valid_from <= now()) and (p.valid_until is null or p.valid_until > now())
+    limit 1), 'null'::jsonb)
+$$;
+
+-- Public: store feedback. Always thanks the customer and offers the Google
+-- review link regardless of the rating (no review gating, no rewards).
+create or replace function public.submit_feedback(p_rating int, p_comment text default null,
+                                                  p_source text default null, p_client text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_comment text := nullif(btrim(regexp_replace(coalesce(p_comment, ''), '[\u0001-\u0009\u000B-\u001F\u007F]', '', 'g')), '');
+  v_ip text := public._client_ip_hash();
+begin
+  if p_rating is null or p_rating < 1 or p_rating > 5 then
+    perform public._fail('INVALID_RATING', 'Please choose a rating from 1 to 5 stars.');
+  end if;
+  if v_comment is not null and char_length(v_comment) > 1000 then
+    perform public._fail('INVALID_COMMENT', 'Feedback must be 1000 characters or fewer.');
+  end if;
+  perform public._rate_limit('feedback_ip', v_ip, 8, 3600);
+  if p_client ~ '^[A-Za-z0-9_-]{8,64}$' then
+    perform public._rate_limit('feedback_client', public._salted('cl:' || p_client), 3, 3600);
+  end if;
+  insert into feedback (rating, comment, source, ip_hash)
+  values (p_rating, v_comment, case when p_source in ('web', 'qr', 'card') then p_source else 'web' end, v_ip);
+  return jsonb_build_object('status', 'received',
+                            'google_review_url', (select google_review_url from app_settings where id = 1));
+end $$;
+
+-- Public: count a physical store-QR scan. Never awards anything.
+create or replace function public.log_qr_scan(p_source text default 'store', p_visitor text default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_src text := lower(left(regexp_replace(coalesce(p_source, ''), '[^a-zA-Z0-9-]', '', 'g'), 30));
+  v_vis text;
+  v_ip  text := public._client_ip_hash();
+begin
+  if v_src = '' then v_src := 'store'; end if;
+  if p_visitor ~ '^[A-Za-z0-9_-]{8,64}$' then v_vis := public._salted('v:' || p_visitor); end if;
+  perform public._rate_limit('qr_scan_ip', v_ip, 40, 600);
+  if v_vis is not null and exists (select 1 from qr_scans where visitor_hash = v_vis and source = v_src
+                                     and created_at > now() - interval '30 minutes') then
+    return jsonb_build_object('counted', false);
+  end if;
+  insert into qr_scans (source, visitor_hash, ip_hash) values (v_src, v_vis, v_ip);
+  return jsonb_build_object('counted', true);
+end $$;
+
+-- Staff: find customers by scanned card QR, mobile number (full or last 4+
+-- digits), membership ID, email or name.
+create or replace function public.lookup_customer(p_query text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  q        text := btrim(coalesce(p_query, ''));
+  v_digits text;
+  v_phone  text;
+  v_ids    uuid[];
+  v_prog   loyalty_programmes%rowtype;
+  v_like   text;
+begin
+  if not (public.has_permission('award_stamps') or public.has_permission('process_redemptions')
+          or public.has_permission('view_customers')) then
+    perform public._fail('NOT_AUTHORISED', 'You do not have permission to look up customers.');
+  end if;
+  if char_length(q) < 2 or char_length(q) > 120 then
+    perform public._fail('INVALID_QUERY', 'Enter at least 2 characters.');
+  end if;
+
+  perform public.expire_rewards();
+
+  if upper(q) like 'BONFREEHUB:CARD:%' then
+    select array_agg(id) into v_ids from profiles
+     where role = 'customer' and qr_token = upper(substr(q, char_length('BONFREEHUB:CARD:') + 1));
+    if v_ids is null then
+      perform public._fail('QR_NOT_FOUND', 'This card QR is not valid any more. Ask the customer to refresh their card, or search by mobile number.');
+    end if;
+  else
+    if upper(q) like 'BONFREEHUB:MEMBER:%' then q := substr(q, char_length('BONFREEHUB:MEMBER:') + 1); end if;
+    v_digits := regexp_replace(q, '[^0-9]', '', 'g');
+    v_phone  := case when q ~ '^[+0-9 ()-]+$' then public.canonical_phone(q) end;
+
+    select array_agg(id) into v_ids from (
+      select id from profiles
+      where role = 'customer' and (
+            membership_id = upper(q)
+         or (email is not null and lower(email) = lower(q))
+         or (v_phone is not null and phone = v_phone)
+         or (char_length(v_digits) >= 7 and regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') = v_digits))
+      limit 10) s;
+
+    -- Last 4+ digits of a mobile number.
+    if v_ids is null and q ~ '^[0-9 ]+$' and char_length(v_digits) between 4 and 9 then
+      select array_agg(id) into v_ids from (
+        select id from profiles where role = 'customer' and phone like '%' || v_digits
+        order by last_seen_at desc nulls last limit 10) s;
+    end if;
+
+    if v_ids is null then
+      v_like := '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%';
+      select array_agg(id) into v_ids from (
+        select id from profiles
+        where role = 'customer' and (full_name ilike v_like or membership_id ilike v_like)
+        order by full_name limit 10) s;
+    end if;
+  end if;
+
+  select * into v_prog from loyalty_programmes where is_active limit 1;
+
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', p.id, 'membership_id', p.membership_id, 'full_name', p.full_name, 'email', p.email,
+      'phone', p.phone, 'masked_phone', public._mask_phone(p.phone), 'is_active', p.is_active, 'created_at', p.created_at,
+      'verified_at', p.verified_at, 'signup_source', p.signup_source, 'last_seen_at', p.last_seen_at,
+      'active_devices', (select count(*) from customer_devices d where d.customer_id = p.id and d.status = 'active'),
+      'pending_devices', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'device_label', d.device_label,
+                                      'created_at', d.created_at, 'expires_at', d.link_expires_at) order by d.created_at desc)
+                                   from customer_devices d where d.customer_id = p.id and d.status = 'pending'
+                                     and d.link_expires_at > now()), '[]'::jsonb),
+      'card', (select jsonb_build_object('id', c.id, 'stamps_collected', c.stamps_collected, 'stamps_required', c.stamps_required)
+               from loyalty_cards c where c.customer_id = p.id and c.programme_id = v_prog.id and c.status = 'active' limit 1),
+      'programme', case when v_prog.id is null then null else jsonb_build_object(
+                     'id', v_prog.id, 'name', v_prog.name, 'stamps_required', v_prog.stamps_required,
+                     'min_purchase_amount', v_prog.min_purchase_amount, 'cooldown_minutes', v_prog.cooldown_minutes,
+                     'amount_per_stamp', v_prog.amount_per_stamp, 'stamps_per_purchase', v_prog.stamps_per_purchase) end,
+      'completed_cards', (select count(*) from loyalty_cards c where c.customer_id = p.id and c.status = 'completed'),
+      'total_stamps', (select coalesce(sum(t.stamps_awarded), 0) from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
+      'last_stamp_at', (select max(t.created_at) from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
+      'cooldown_until', (select max(t.created_at) + make_interval(mins => coalesce(v_prog.cooldown_minutes, 0))
+                         from stamp_transactions t where t.customer_id = p.id and t.status = 'completed'),
+      'open_rewards', coalesce((select jsonb_agg(jsonb_build_object(
+                          'id', cr.id, 'title', r.title, 'description', r.description, 'terms', r.terms,
+                          'voucher_code', cr.voucher_code, 'status', cr.status, 'expires_at', cr.expires_at) order by cr.unlocked_at)
+                        from customer_rewards cr join rewards r on r.id = cr.reward_id
+                        where cr.customer_id = p.id and cr.status in ('unlocked', 'redemption_requested')), '[]'::jsonb),
+      'recent', coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
+                          select t.created_at, t.purchase_reference, t.purchase_amount, t.stamps_awarded, t.status
+                          from stamp_transactions t where t.customer_id = p.id order by t.created_at desc limit 5) x), '[]'::jsonb)
+    ) order by p.last_seen_at desc nulls last, p.created_at desc)
+    from profiles p where p.id = any (v_ids)), '[]'::jsonb);
+end $$;
+
+-- Staff: create a card for a walk-in customer by mobile number.
+create or replace function public.staff_create_customer(p_phone text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_phone text := public.canonical_phone(p_phone); v profiles%rowtype;
+begin
+  if not public.has_permission('award_stamps') then
+    perform public._fail('NOT_AUTHORISED', 'You do not have permission to create loyalty cards.');
+  end if;
+  if v_phone is null then perform public._fail('INVALID_PHONE', 'Enter a valid 10-digit mobile number.'); end if;
+  perform pg_advisory_xact_lock(hashtext('bfh-card:' || v_phone));
+  select * into v from profiles where phone = v_phone;
+  if found then
+    if v.role <> 'customer' then perform public._fail('NOT_AVAILABLE', 'This number belongs to a staff account.'); end if;
+    return jsonb_build_object('status', 'exists', 'customers', public.lookup_customer(v_phone));
+  end if;
+  insert into profiles (membership_id, phone, signup_source, verified_at)
+  values (public._new_membership_id(), v_phone, 'staff', now()) returning * into v;
+  perform public.write_audit('card.created_by_staff', 'profiles', v.id::text, jsonb_build_object('membership_id', v.membership_id));
+  return jsonb_build_object('status', 'created', 'customers', public.lookup_customer(v_phone));
+end $$;
+
+-- Staff: confirm the 6-digit code shown on a customer's new device.
+create or replace function public.staff_approve_device(p_customer_id uuid, p_code text, p_revoke_others boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_code text := regexp_replace(coalesce(p_code, ''), '[^0-9]', '', 'g'); d customer_devices%rowtype; n int := 0;
+begin
+  if not (public.has_permission('award_stamps') or public.has_permission('process_redemptions')
+          or public.has_permission('manage_customers')) then
+    perform public._fail('NOT_AUTHORISED', 'You do not have permission to verify customer devices.');
+  end if;
+  if v_code !~ '^[0-9]{6}$' then perform public._fail('INVALID_CODE', 'Enter the 6-digit code shown on the customer''s phone.'); end if;
+  -- Max 10 tries per customer per 15 minutes (failed tries are counted too).
+  perform public._rate_limit('link_approve', p_customer_id::text, 10, 900);
+
+  select * into d from customer_devices
+   where customer_id = p_customer_id and status = 'pending' and link_expires_at > now() and link_code = v_code
+   order by created_at desc limit 1 for update;
+  if not found then
+    update customer_devices set link_attempts = link_attempts + 1
+     where customer_id = p_customer_id and status = 'pending' and link_expires_at > now();
+    return jsonb_build_object('status', 'invalid_code',
+      'message', 'That code does not match a waiting request for this customer, or it has expired. Ask the customer to check the code on their screen.');
+  end if;
+
+  if p_revoke_others then
+    update customer_devices set status = 'revoked', revoked_at = now(), link_code = null
+     where customer_id = p_customer_id and id <> d.id and status in ('active', 'pending');
+    get diagnostics n = row_count;
+  end if;
+  update customer_devices
+     set status = 'active', verified_via = 'staff', verified_by = auth.uid(), verified_at = now(),
+         link_code = null, last_seen_at = now()
+   where id = d.id;
+  update profiles set verified_at = coalesce(verified_at, now()) where id = p_customer_id;
+  perform public.write_audit('device.approved', 'customer_devices', d.id::text,
+    jsonb_build_object('customer_id', p_customer_id, 'revoked_other_devices', n));
+  return jsonb_build_object('status', 'approved', 'revoked_other_devices', n);
+end $$;
+
+-- Staff/admin: devices of a customer (never exposes tokens or codes).
+create or replace function public.staff_customer_devices(p_customer_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not (public.has_permission('view_customers') or public.has_permission('manage_customers')) then
+    perform public._fail('NOT_AUTHORISED', 'You do not have permission to view customers.');
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', d.id, 'status', case when d.status = 'pending' and d.link_expires_at <= now() then 'expired' else d.status end,
+      'device_label', d.device_label, 'verified_via', d.verified_via, 'created_at', d.created_at,
+      'verified_at', d.verified_at, 'last_seen_at', d.last_seen_at, 'revoked_at', d.revoked_at,
+      'verified_by_name', (select full_name from profiles s where s.id = d.verified_by)) order by d.created_at desc)
+    from customer_devices d where d.customer_id = p_customer_id), '[]'::jsonb);
+end $$;
+
+-- Manager: sign a customer's device out (lost phone, shared phone, …).
+create or replace function public.staff_revoke_device(p_device_id uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare d customer_devices%rowtype;
+begin
+  if not public.has_permission('manage_customers') then
+    perform public._fail('NOT_AUTHORISED', 'You do not have permission to manage customers.');
+  end if;
+  update customer_devices set status = 'revoked', revoked_at = now(), link_code = null
+   where id = p_device_id and status in ('active', 'pending') returning * into d;
+  if d.id is null then perform public._fail('NOT_FOUND', 'Device not found or already signed out.'); end if;
+  perform public.write_audit('device.revoked', 'customer_devices', d.id::text, jsonb_build_object('customer_id', d.customer_id));
+  return jsonb_build_object('status', 'revoked');
+end $$;
+
+-- Dashboard numbers for the admin overview (all computed live).
+create or replace function public.admin_overview()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_tz text; v_today date;
+begin
+  if not public.has_permission('view_reports') then perform public._fail('NOT_AUTHORISED', 'You do not have permission to view reports.'); end if;
+  perform public.expire_rewards();
+  select timezone into v_tz from app_settings where id = 1;
+  v_tz := coalesce(v_tz, 'UTC');
+  v_today := (now() at time zone v_tz)::date;
+  return jsonb_build_object(
+    'total_customers',    (select count(*) from profiles where role = 'customer'),
+    'new_customers_30d',  (select count(*) from profiles where role = 'customer' and created_at > now() - interval '30 days'),
+    'active_customers',   (select count(distinct customer_id) from stamp_transactions where status = 'completed' and created_at > now() - interval '90 days'),
+    'repeat_customers',   (select count(*) from (select customer_id from stamp_transactions where status = 'completed'
+                                                 group by customer_id having count(*) >= 2) x),
+    'total_cards',        (select count(*) from loyalty_cards),
+    'completed_cards',    (select count(*) from loyalty_cards where status = 'completed'),
+    'stamps_issued',      (select coalesce(sum(stamps_awarded), 0) from stamp_transactions where status = 'completed'),
+    'stamps_today',       (select coalesce(sum(stamps_awarded), 0) from stamp_transactions where status = 'completed'
+                             and (created_at at time zone v_tz)::date = v_today),
+    'rewards_unlocked',   (select count(*) from customer_rewards where status <> 'cancelled'),
+    'rewards_redeemed',   (select count(*) from customer_rewards where status = 'redeemed'),
+    'rewards_open',       (select count(*) from customer_rewards where status in ('unlocked', 'redemption_requested')),
+    'pending_redemptions',(select count(*) from customer_rewards where status = 'redemption_requested'),
+    'qualifying_purchases',(select count(*) from purchases where qualified),
+    'purchase_value',     (select coalesce(sum(amount), 0) from purchases where qualified),
+    'qr_scans_total',     (select count(*) from qr_scans),
+    'qr_scans_30d',       (select count(*) from qr_scans where created_at > now() - interval '30 days'),
+    'qr_scans_today',     (select count(*) from qr_scans where (created_at at time zone v_tz)::date = v_today),
+    'trusted_devices',    (select count(*) from customer_devices where status = 'active'),
+    'pending_devices',    (select count(*) from customer_devices where status = 'pending' and link_expires_at > now()),
+    'feedback_count',     (select count(*) from feedback),
+    'feedback_new',       (select count(*) from feedback where status = 'new'),
+    'feedback_avg',       (select round(avg(rating)::numeric, 2) from feedback),
+    'scan_sources', coalesce((select jsonb_agg(jsonb_build_object('source', source, 'scans', n) order by n desc) from (
+        select source, count(*) as n from qr_scans where created_at > now() - interval '30 days' group by source) s), '[]'::jsonb),
+    'growth', coalesce((
+      select jsonb_agg(jsonb_build_object('day', d.day, 'registrations', d.n, 'scans', d.s, 'stamps', d.st) order by d.day) from (
+        select g.day::date as day,
+               (select count(*) from profiles p where p.role = 'customer' and (p.created_at at time zone v_tz)::date = g.day::date) as n,
+               (select count(*) from qr_scans q where (q.created_at at time zone v_tz)::date = g.day::date) as s,
+               (select coalesce(sum(t.stamps_awarded), 0) from stamp_transactions t where t.status = 'completed'
+                  and (t.created_at at time zone v_tz)::date = g.day::date) as st
+        from generate_series(v_today - 29, v_today, interval '1 day') g(day)) d), '[]'::jsonb),
+    'recent_customers', coalesce((select jsonb_agg(x) from (
+        select id, full_name, membership_id, public._mask_phone(phone) as masked_phone, signup_source, created_at
+        from profiles where role = 'customer' order by created_at desc limit 6) x), '[]'::jsonb),
+    'recent_transactions', coalesce((select jsonb_agg(x) from (
+        select id, customer_name, membership_id, public._mask_phone(customer_phone) as masked_phone, staff_name,
+               purchase_reference, purchase_amount, stamps_awarded, status, created_at
+        from admin_stamp_transactions order by created_at desc limit 8) x), '[]'::jsonb),
+    'recent_redemptions', coalesce((select jsonb_agg(x) from (
+        select id, customer_name, membership_id, public._mask_phone(customer_phone) as masked_phone, reward_title,
+               voucher_code, status, requested_at, redeemed_at, redeemed_by_name
+        from admin_customer_rewards where status in ('redeemed', 'redemption_requested')
+        order by coalesce(redeemed_at, requested_at) desc limit 6) x), '[]'::jsonb)
+  );
+end $$;
+
+-- Extra reports (v2). Unknown names fall through to report().
+create or replace function public.report2(p_report text, p_from date default null, p_to date default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_tz text; v_from date; v_to date; v_res jsonb;
+begin
+  if not public.has_permission('view_reports') then perform public._fail('NOT_AUTHORISED', 'You do not have permission to view reports.'); end if;
+  select timezone into v_tz from app_settings where id = 1;
+  v_tz := coalesce(v_tz, 'UTC');
+  v_to := coalesce(p_to, (now() at time zone v_tz)::date);
+  v_from := coalesce(p_from, v_to - 29);
+  if v_from > v_to then perform public._fail('INVALID_RANGE', 'Start date must be before end date.'); end if;
+  if v_to - v_from > 731 then perform public._fail('INVALID_RANGE', 'Please choose a range of 2 years or less.'); end if;
+
+  case p_report
+  when 'qr_scans' then
+    select jsonb_agg(jsonb_build_object('date', g.d,
+             'scans', (select count(*) from qr_scans q where (q.created_at at time zone v_tz)::date = g.d),
+             'new_cards', (select count(*) from profiles p where p.role = 'customer' and p.signup_source in ('qr', 'web', 'staff')
+                             and (p.created_at at time zone v_tz)::date = g.d)) order by g.d)
+      into v_res from (select generate_series(v_from, v_to, interval '1 day')::date as d) g;
+
+  when 'qr_sources' then
+    select jsonb_agg(jsonb_build_object('source', source, 'scans', n) order by n desc) into v_res from (
+      select source, count(*) as n from qr_scans where (created_at at time zone v_tz)::date between v_from and v_to group by source) s;
+
+  when 'engagement' then
+    select jsonb_agg(jsonb_build_object('date', g.d,
+             'visits', (select count(*) from stamp_transactions t where t.status = 'completed' and (t.created_at at time zone v_tz)::date = g.d),
+             'returning_visits', (select count(*) from stamp_transactions t where t.status = 'completed'
+                                    and (t.created_at at time zone v_tz)::date = g.d
+                                    and exists (select 1 from stamp_transactions t2 where t2.customer_id = t.customer_id
+                                                  and t2.status = 'completed' and t2.created_at < t.created_at)),
+             'cards_opened', (select count(distinct d.customer_id) from customer_devices d where d.status = 'active'
+                                and (d.last_seen_at at time zone v_tz)::date = g.d)) order by g.d)
+      into v_res from (select generate_series(v_from, v_to, interval '1 day')::date as d) g;
+
+  when 'feedback_summary' then
+    select jsonb_agg(jsonb_build_object('rating', b.r, 'count',
+             (select count(*) from feedback f where f.rating = b.r and (f.created_at at time zone v_tz)::date between v_from and v_to)) order by b.r desc)
+      into v_res from generate_series(1, 5) b(r);
+
+  when 'customers_export' then
+    if not public.has_permission('view_customers') then perform public._fail('NOT_AUTHORISED', 'You need the "view customers" permission.'); end if;
+    select jsonb_agg(to_jsonb(x)) into v_res from (
+      select membership_id, phone, full_name, signup_source, created_at, verified_at, last_seen_at,
+             current_stamps, stamps_required, total_stamps, completed_cards, open_rewards, last_stamp_at, is_active
+      from admin_customers where (created_at at time zone v_tz)::date <= v_to order by created_at desc limit 20000) x;
+
+  when 'transactions_export' then
+    select jsonb_agg(to_jsonb(x)) into v_res from (
+      select created_at, membership_id, public._mask_phone(customer_phone) as customer_phone, purchase_reference, purchase_amount,
+             stamps_awarded, status, staff_name, campaign_title, reversal_reason
+      from admin_stamp_transactions where (created_at at time zone v_tz)::date between v_from and v_to
+      order by created_at desc limit 20000) x;
+
+  when 'redemptions_export' then
+    select jsonb_agg(to_jsonb(x)) into v_res from (
+      select coalesce(redeemed_at, unlocked_at) as date, membership_id, public._mask_phone(customer_phone) as customer_phone,
+             reward_title, voucher_code, effective_status as status, unlocked_at, expires_at, redeemed_at, redeemed_by_name
+      from admin_customer_rewards where (unlocked_at at time zone v_tz)::date between v_from and v_to
+         or (redeemed_at at time zone v_tz)::date between v_from and v_to
+      order by unlocked_at desc limit 20000) x;
+
+  when 'feedback_export' then
+    if not public.has_permission('view_feedback') then perform public._fail('NOT_AUTHORISED', 'You need the "view feedback" permission.'); end if;
+    select jsonb_agg(to_jsonb(x)) into v_res from (
+      select created_at, rating, comment, source, status, admin_note from feedback
+      where (created_at at time zone v_tz)::date between v_from and v_to order by created_at desc limit 20000) x;
+
+  when 'audit_export' then
+    if not public.is_admin() then perform public._fail('NOT_AUTHORISED', 'Only admins can export the audit log.'); end if;
+    select jsonb_agg(to_jsonb(x)) into v_res from (
+      select a.created_at, coalesce(p.full_name, p.email, case when a.actor_id is null then 'customer / system' end) as actor,
+             a.action, a.entity, a.entity_id, a.details::text as details
+      from audit_logs a left join profiles p on p.id = a.actor_id
+      where (a.created_at at time zone v_tz)::date between v_from and v_to order by a.created_at desc limit 20000) x;
+
+  when 'top_customers' then
+    select jsonb_agg(x) into v_res from (
+      select p.membership_id, public._mask_phone(p.phone) as phone, p.full_name,
+             count(t.id) as visits, coalesce(sum(t.stamps_awarded), 0) as stamps, coalesce(sum(t.purchase_amount), 0) as spend
+      from stamp_transactions t join profiles p on p.id = t.customer_id
+      where t.status = 'completed' and (t.created_at at time zone v_tz)::date between v_from and v_to
+      group by p.id order by stamps desc, spend desc limit 25) x;
+
+  else
+    return public.report(p_report, v_from, v_to);
+  end case;
+  return coalesce(v_res, '[]'::jsonb);
+end $$;
+
+-- Mark feedback reviewed: who and when.
+create or replace function public.feedback_guard()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status is distinct from old.status then
+    new.reviewed_by := auth.uid();
+    new.reviewed_at := now();
+  end if;
+  -- Only status / note may change via the API (column grants enforce it too).
+  new.rating := old.rating; new.comment := old.comment; new.created_at := old.created_at;
+  return new;
+end $$;
+drop trigger if exists trg_feedback_guard on public.feedback;
+create trigger trg_feedback_guard before update on public.feedback
+  for each row execute function public.feedback_guard();
+
+-- ---- RLS & privileges for v2 tables -----------------------------------------
+alter table public.customer_devices enable row level security;
+alter table public.rate_limits      enable row level security;
+alter table public.feedback         enable row level security;
+alter table public.qr_scans         enable row level security;
+alter table public.site_content     enable row level security;
+alter table public.catalog_items    enable row level security;
+alter table public.app_secrets      enable row level security;
+
+-- No direct API access at all (functions only):
+revoke all on public.customer_devices, public.rate_limits, public.qr_scans, public.app_secrets from anon, authenticated;
+
+-- feedback: permitted staff can read and set status / note
+revoke all on public.feedback from anon, authenticated;
+grant select on public.feedback to authenticated;
+grant update (status, admin_note) on public.feedback to authenticated;
+drop policy if exists feedback_select on public.feedback;
+create policy feedback_select on public.feedback for select to authenticated using ((select public.has_permission('view_feedback')));
+drop policy if exists feedback_update on public.feedback;
+create policy feedback_update on public.feedback for update to authenticated
+  using ((select public.has_permission('view_feedback'))) with check ((select public.has_permission('view_feedback')));
+
+-- site_content: public read, content managers write
+revoke all on public.site_content from anon, authenticated;
+grant select on public.site_content to anon, authenticated;
+grant insert, update, delete on public.site_content to authenticated;
+drop policy if exists site_content_read on public.site_content;
+create policy site_content_read on public.site_content for select to anon, authenticated using (true);
+drop policy if exists site_content_write on public.site_content;
+create policy site_content_write on public.site_content for all to authenticated
+  using ((select public.has_permission('manage_content'))) with check ((select public.has_permission('manage_content')));
+
+-- catalog_items: published items are public
+revoke all on public.catalog_items from anon, authenticated;
+grant select (id, kind, title, subtitle, description, category, image_url, badge, price_label, release_at, sort_order, is_published, created_at)
+  on public.catalog_items to anon;
+grant select, insert, update, delete on public.catalog_items to authenticated;
+drop policy if exists catalog_read_public on public.catalog_items;
+create policy catalog_read_public on public.catalog_items for select to anon using (is_published);
+drop policy if exists catalog_read_auth on public.catalog_items;
+create policy catalog_read_auth on public.catalog_items for select to authenticated
+  using (is_published or (select public.has_permission('manage_content')));
+drop policy if exists catalog_insert on public.catalog_items;
+create policy catalog_insert on public.catalog_items for insert to authenticated with check ((select public.has_permission('manage_content')));
+drop policy if exists catalog_update on public.catalog_items;
+create policy catalog_update on public.catalog_items for update to authenticated
+  using ((select public.has_permission('manage_content'))) with check ((select public.has_permission('manage_content')));
+drop policy if exists catalog_delete on public.catalog_items;
+create policy catalog_delete on public.catalog_items for delete to authenticated using ((select public.has_permission('manage_content')));
+
+-- campaigns: public offers are visible to everyone while they run
+grant select (id, title, description, campaign_type, stamp_multiplier, bonus_stamps, starts_at, ends_at, audience, image_url, terms, badge)
+  on public.campaigns to anon;
+drop policy if exists campaigns_select_public on public.campaigns;
+create policy campaigns_select_public on public.campaigns for select to anon
+  using (is_active and audience = 'public' and now() >= starts_at and now() < ends_at);
+
+-- app_settings: new editable columns
+grant update (tagline, phone_country_code, google_review_url, maps_url, instagram_url, whatsapp_number, latitude, longitude)
+  on public.app_settings to authenticated;
+
+-- Image uploads for website content (Supabase Storage bucket "media").
+do $$
+begin
+  if exists (select 1 from information_schema.schemata where schema_name = 'storage') then
+    insert into storage.buckets (id, name, public) values ('media', 'media', true) on conflict (id) do nothing;
+    begin
+      update storage.buckets set file_size_limit = 3145728,
+             allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'] where id = 'media';
+    exception when others then null;
+    end;
+    execute 'drop policy if exists media_insert on storage.objects';
+    execute 'create policy media_insert on storage.objects for insert to authenticated with check (bucket_id = ''media'' and public.has_permission(''manage_content''))';
+    execute 'drop policy if exists media_update on storage.objects';
+    execute 'create policy media_update on storage.objects for update to authenticated using (bucket_id = ''media'' and public.has_permission(''manage_content''))';
+    execute 'drop policy if exists media_delete on storage.objects';
+    execute 'create policy media_delete on storage.objects for delete to authenticated using (bucket_id = ''media'' and public.has_permission(''manage_content''))';
+  end if;
+exception when others then
+  raise notice 'Storage bucket setup skipped (%). Create a public bucket "media" manually if you want image uploads.', sqlerrm;
+end $$;
+
+-- -----------------------------------------------------------------------------
 -- 7. FUNCTION PRIVILEGES
 -- -----------------------------------------------------------------------------
 -- Functions are executable by PUBLIC by default. Lock everything down, then
@@ -1572,8 +2553,28 @@ grant execute on function
   public.submit_survey_response(uuid, jsonb),
   public.survey_results(uuid),
   public.admin_overview(),
-  public.report(text, date, date)
+  public.report(text, date, date),
+  -- v2 staff / admin
+  public.report2(text, date, date),
+  public.staff_create_customer(text),
+  public.staff_approve_device(uuid, text, boolean),
+  public.staff_customer_devices(uuid),
+  public.staff_revoke_device(uuid)
 to authenticated;
+
+-- v2 public (no login): the digital stamp card, feedback and QR statistics.
+-- Each function validates its input, is rate limited, and can only read or
+-- create the caller's own card — never stamps or rewards.
+grant execute on function
+  public.card_open(text, text, text, text),
+  public.card_link_status(text),
+  public.card_get(text),
+  public.card_forget(text),
+  public.card_rotate_qr(text),
+  public.public_programme(),
+  public.submit_feedback(int, text, text, text),
+  public.log_qr_scan(text, text)
+to anon, authenticated;
 -- NOT granted (internal / SQL-editor only): _fail, _issue_reward, new_voucher_code,
 -- expire_rewards, write_audit, random_code, normalize_phone, promote_to_admin, trigger functions.
 
