@@ -238,7 +238,7 @@ code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .88em;
   -webkit-appearance: none; appearance: none;
 }
 .field select { background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231B1414' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center; padding-right: 2.4rem; }
-.field input[type="checkbox"], .field input[type="radio"] { min-height: 0; width: auto; }
+.field input[type="checkbox"], .field input[type="radio"] { -webkit-appearance: auto; appearance: auto; min-height: 0; width: 20px; height: 20px; padding: 0; border: 0; box-shadow: none; accent-color: var(--red); }
 .field textarea { min-height: 120px; resize: vertical; }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #CDBFA9; }
 .input:focus, .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--ink); box-shadow: 3px 3px 0 var(--orange); }

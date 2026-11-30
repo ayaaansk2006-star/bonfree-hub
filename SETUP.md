@@ -39,8 +39,10 @@ Do the database upgrade (step 1) **before** the production deploy — the new si
 ## 4. Admin, staff, store details
 
 - Your admin account still works: `/admin/login.html`.
-- Add staff: Supabase → Authentication → Users → **Add user** (email + password) → Admin → **Staff Management** → Add → choose permissions.
-  Typical till staff: *Scan QR & award stamps*, *Process reward redemptions*, *View customers*. They land on the **Staff desk** (`/staff/`).
+- Add staff: Admin → **Staff Management** → **+ Add staff member** → *Create a new login* → name, email, password (or generate one), role, permissions → the login works immediately; copy the details to give them.
+  **Password** on a staff row sets a new password. Typical till staff: *Scan QR & award stamps*, *Process reward redemptions*, *View customers*. They land on the **Staff desk** (`/staff`).
+  This uses the Supabase Edge Function `supabase/functions/staff-admin` (deployed; redeploy with
+  `npx supabase@latest functions deploy staff-admin --remote=iqqbozjurbgqcitaouyt --use-api --yes`). Only admins can call it; the service key stays on Supabase's server.
 - Admin → **Settings**: store name, address, hours, phone, **Google review link**, **Google Maps link**, **Instagram**, **WhatsApp**, latitude/longitude.
 - Admin → **Stamp Card Rules**: 10 slots, minimum spend (seed: ₹1,000), stamps per purchase / per amount, cooldown.
 - Admin → **Rewards**: milestones (seed: 5 stamps = 10 % voucher, 10 stamps = 15 % off), expiry, conditions.
