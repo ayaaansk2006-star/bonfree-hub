@@ -1,18 +1,12 @@
 /* ==========================================================================
-   BONFREE-HUB — Customer authentication
+   BONFREE — Form helpers + staff password reset
    --------------------------------------------------------------------------
-   Handles these forms (whichever exists on the current page):
-     #register-form   → register.html
-     #login-form      → login.html
-     #forgot-form     → forgot-password.html
-     #reset-form      → reset-password.html
-
-   All forms are validated in the browser first (for a fast, friendly UX).
-   The SAME rules are enforced again in the database (Phase 3), because
-   browser validation can always be bypassed.
-
-   In DEMO MODE (Supabase not configured) forms still validate, but on submit
-   they show a clear "not connected" notice — nothing is pretended to succeed.
+   BF.validate  shared validation rules
+   BF.form      setFieldError / validateForm / liveValidate / setLoading /
+                showStatus / clearStatus
+   Staff-only pages: #forgot-form (admin/forgot-password.html) and
+   #reset-form (admin/reset-password.html).
+   Customers have NO accounts or passwords — their mobile number opens the card.
    ========================================================================== */
 
 window.BF = window.BF || {};
@@ -150,7 +144,7 @@ window.BF = window.BF || {};
 
   var DEMO_MSG =
     "<div><strong>Backend not connected yet.</strong> Your details are valid, but nothing was saved. " +
-    "Accounts will work once Supabase is configured in <code>js/config.js</code> (Phase 3).</div>";
+    "Configure Supabase in <code>js/config.js</code> first.</div>";
 
   /** Only allow redirecting to simple local pages (prevents open-redirect attacks). */
   function safeNext(fallback) {
@@ -159,139 +153,8 @@ window.BF = window.BF || {};
   }
 
   /* ------------------------------------------------------------------
-     REGISTER
-     ------------------------------------------------------------------ */
-  function initRegister() {
-    var form = document.getElementById("register-form");
-    if (!form) return;
-    var f = form.elements;
-    var rules = {
-      full_name: function () { return V.fullName(f.full_name.value); },
-      phone: function () { return V.phone(f.phone.value); },
-      email: function () { return V.email(f.email.value); },
-      password: function () { return V.password(f.password.value); },
-      confirm_password: function () { return V.confirm(f.confirm_password.value, f.password.value); },
-      terms: function () { return f.terms.checked ? "" : "Please accept the Terms and Privacy Policy."; }
-    };
-    liveValidate(form, rules);
-
-    // Password strength meter
-    var meter = form.querySelector(".strength");
-    f.password.addEventListener("input", function () {
-      if (meter) meter.dataset.score = f.password.value ? V.strength(f.password.value) : 0;
-    });
-    f.terms.addEventListener("change", function () { setFieldError(form, "terms", rules.terms()); });
-
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      clearStatus(form);
-      if (!validateForm(form, rules)) return;
-
-      if (!BF.sb) { showStatus(form, "warning", DEMO_MSG); return; }
-
-      var btn = form.querySelector('[type="submit"]');
-      setLoading(btn, true, "Creating membership");
-
-      var email = f.email.value.trim().toLowerCase();
-      var phone = V.normalizePhone(f.phone.value);
-      var fullName = f.full_name.value.trim().replace(/\s+/g, " ");
-
-      try {
-        // 1. Duplicate mobile number check (database function created in Phase 3).
-        //    The database ALSO has a UNIQUE constraint, so this is just for a nicer message.
-        var check = await BF.sb.rpc("is_phone_available", { p_phone: phone });
-        if (!check.error && check.data === false) {
-          setFieldError(form, "phone", "This mobile number is already linked to a membership.");
-          f.phone.focus();
-          return;
-        }
-
-        // 2. Create the auth account. A database trigger (Phase 3) automatically
-        //    creates the customer profile + unique membership ID from this metadata.
-        var res = await BF.sb.auth.signUp({
-          email: email,
-          password: f.password.value,
-          options: {
-            data: { full_name: fullName, phone: phone },
-            emailRedirectTo: new URL("login.html?confirmed=1", location.href).href
-          }
-        });
-        if (res.error) throw res.error;
-
-        // Supabase returns a user with no identities when the email is already registered
-        // (it does this instead of an error to avoid revealing which emails exist).
-        if (res.data.user && Array.isArray(res.data.user.identities) && res.data.user.identities.length === 0) {
-          showStatus(form, "error", '<div>An account with this email already exists. <a href="login.html"><strong>Sign in</strong></a> or <a href="forgot-password.html">reset your password</a>.</div>');
-          return;
-        }
-
-        if (res.data.session) {
-          // Email confirmation is disabled in Supabase → user is signed in immediately.
-          location.href = "customer-dashboard.html?welcome=1";
-        } else {
-          form.reset();
-          if (meter) meter.dataset.score = 0;
-          showStatus(form, "success",
-            "<div><strong>Almost there!</strong> We've sent a confirmation link to <strong>" + BF.esc(email) +
-            "</strong>. Open it to activate your membership, then sign in.</div>");
-        }
-      } catch (err) {
-        console.error(err);
-        showStatus(form, "error", "<div>" + BF.esc(BF.friendlyError(err)) + "</div>");
-      } finally {
-        setLoading(btn, false);
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     LOGIN
-     ------------------------------------------------------------------ */
-  function initLogin() {
-    var form = document.getElementById("login-form");
-    if (!form) return;
-    var f = form.elements;
-    var rules = {
-      email: function () { return V.email(f.email.value); },
-      password: function () { return f.password.value ? "" : "Please enter your password."; }
-    };
-    liveValidate(form, rules);
-
-    var params = new URLSearchParams(location.search);
-    if (params.get("confirmed")) showStatus(form, "success", "<div>Email confirmed. Please sign in to view your loyalty card.</div>");
-    if (params.get("reset")) showStatus(form, "success", "<div>Your password has been updated. Please sign in with your new password.</div>");
-
-    form.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      clearStatus(form);
-      if (!validateForm(form, rules)) return;
-      if (!BF.sb) { showStatus(form, "warning", DEMO_MSG); return; }
-
-      var btn = form.querySelector('[type="submit"]');
-      setLoading(btn, true, "Signing in");
-      try {
-        var res = await BF.sb.auth.signInWithPassword({
-          email: f.email.value.trim().toLowerCase(),
-          password: f.password.value
-        });
-        if (res.error) throw res.error;
-        // Staff and admins go to the admin panel; customers to their card.
-        var access = await BF.sb.rpc("my_access");
-        var role = access.data && access.data.role;
-        if (role === "staff" || role === "admin") location.href = "admin/dashboard.html";
-        else location.href = safeNext("customer-dashboard.html");
-      } catch (err) {
-        showStatus(form, "error", "<div>" + BF.esc(BF.friendlyError(err)) + "</div>");
-        f.password.value = "";
-        f.password.focus();
-      } finally {
-        setLoading(btn, false);
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------
-     FORGOT PASSWORD
+     STAFF PASSWORD RESET (admin/forgot-password.html, admin/reset-password.html)
+     Customers never have passwords — they use their mobile number.
      ------------------------------------------------------------------ */
   function initForgot() {
     var form = document.getElementById("forgot-form");
@@ -381,21 +244,10 @@ window.BF = window.BF || {};
     });
   }
 
-  /* Already signed in? Skip the login/register page. */
-  async function redirectIfSignedIn() {
-    var guestOnly = document.getElementById("login-form") || document.getElementById("register-form");
-    if (!guestOnly || !BF.sb) return;
-    var session = await BF.getSession();
-    if (session) location.replace(safeNext("customer-dashboard.html"));
-  }
-
   // Expose helpers so other pages (profile form) can reuse them
   BF.form = { setFieldError: setFieldError, validateForm: validateForm, liveValidate: liveValidate, setLoading: setLoading, showStatus: showStatus, clearStatus: clearStatus };
 
   document.addEventListener("DOMContentLoaded", function () {
-    redirectIfSignedIn();
-    initRegister();
-    initLogin();
     initForgot();
     initReset();
   });

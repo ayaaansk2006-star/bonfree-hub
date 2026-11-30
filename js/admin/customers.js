@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BONFREE-HUB — Customers (admin/customers.html)
+   BONFREE — Customers (phone-based loyalty cards) (admin/customers.html)
    ========================================================================== */
 (function (BF) {
   "use strict";
@@ -8,7 +8,7 @@
 
   async function fetchCustomers(p) {
     var q = BF.sb.from("admin_customers").select("*", { count: "exact" });
-    if (p.search) q = q.or("full_name.ilike.%" + p.search + "%,email.ilike.%" + p.search + "%,phone.ilike.%" + p.search + "%,membership_id.ilike.%" + p.search + "%");
+    if (p.search) q = q.or("phone.ilike.%" + p.search.replace(/[^0-9A-Za-z@. -]/g, "") + "%,membership_id.ilike.%" + p.search + "%,full_name.ilike.%" + p.search + "%,email.ilike.%" + p.search + "%");
     if (p.filters.status === "active") q = q.eq("is_active", true);
     if (p.filters.status === "inactive") q = q.eq("is_active", false);
     if (p.filters.rewards === "open") q = q.gt("open_rewards", 0);
@@ -18,25 +18,26 @@
 
   /* ---------- Detail modal ---------- */
   async function openCustomer(row) {
-    var m = A.modal({ title: row.full_name, size: "lg", body: '<p class="muted">Loading…</p>' });
+    var m = A.modal({ title: A.who(row, true), size: "lg", body: '<p class="muted">Loading…</p>' });
     try {
       var res = await Promise.all([
         A.query(BF.sb.from("admin_customers").select("*").eq("id", row.id).single()),
         A.query(BF.sb.from("admin_stamp_transactions").select("*").eq("customer_id", row.id).order("created_at", { ascending: false }).limit(100)),
         A.query(BF.sb.from("purchases").select("*").eq("customer_id", row.id).order("created_at", { ascending: false }).limit(100)),
         A.query(BF.sb.from("admin_customer_rewards").select("*").eq("customer_id", row.id).order("unlocked_at", { ascending: false })),
-        A.query(BF.sb.from("loyalty_cards").select("*, programme:loyalty_programmes(name)").eq("customer_id", row.id).order("created_at", { ascending: false }))
+        A.query(BF.sb.from("loyalty_cards").select("*, programme:loyalty_programmes(name)").eq("customer_id", row.id).order("created_at", { ascending: false })),
+        A.rpc("staff_customer_devices", { p_customer_id: row.id })
       ]);
-      render(m, res[0].data, res[1].data, res[2].data, res[3].data, res[4].data);
+      render(m, res[0].data, res[1].data, res[2].data, res[3].data, res[4].data, res[5]);
     } catch (err) {
       m.body.innerHTML = '<div class="notice notice--error"><div>' + esc(err.message) + "</div></div>";
     }
   }
 
-  function render(m, c, txns, purchases, rewards, cards) {
-    m.el.querySelector(".a-modal__head h2").textContent = c.full_name;
+  function render(m, c, txns, purchases, rewards, cards, devices) {
+    m.el.querySelector(".a-modal__head h2").textContent = A.who(c, true);
     var actions = [];
-    if (A.can("award_stamps") && c.is_active) actions.push('<a class="btn btn-primary btn-sm" href="scanner.html?member=' + esc(c.membership_id) + '">Award stamps</a>');
+    if (A.can("award_stamps") && c.is_active) actions.push('<a class="btn btn-primary btn-sm" href="../staff/">Award stamps (Staff desk)</a>');
     if (A.can("manage_customers")) actions.push('<button class="btn btn-outline btn-sm" type="button" data-act="edit">Edit details</button>');
     if (A.can("manage_customers")) actions.push('<button class="btn btn-outline btn-sm" type="button" data-act="toggle">' + (c.is_active ? "Deactivate" : "Reactivate") + "</button>");
     if (A.can("manage_rewards") && c.is_active) actions.push('<button class="btn btn-outline btn-sm" type="button" data-act="grant">Issue reward</button>');
@@ -80,7 +81,15 @@
         { label: "Status", render: function (k) { return A.badge(k.status === "active" ? "active" : k.status); } },
         { label: "Started", render: function (k) { return A.date(k.created_at); } },
         { label: "Completed", render: function (k) { return A.date(k.completed_at); } }
-      ], "No loyalty cards yet.")
+      ], "No loyalty cards yet."),
+      devices: tab(devices || [], [
+        { label: "Phone / browser", render: function (d) { return esc(d.device_label || "Unknown device"); } },
+        { label: "Status", render: function (d) { return A.badge(d.status === "active" ? "active" : d.status); } },
+        { label: "How trusted", render: function (d) { return d.verified_via === "staff" ? "Approved in store" + (d.verified_by_name ? " by " + esc(d.verified_by_name) : "") : d.verified_via === "new_card" ? "Created the card" : "—"; } },
+        { label: "Added", render: function (d) { return A.date(d.created_at, true); } },
+        { label: "Last seen", render: function (d) { return d.last_seen_at ? A.date(d.last_seen_at, true) : "—"; } },
+        { label: "", render: function (d) { return A.can("manage_customers") && (d.status === "active" || d.status === "pending") ? '<button class="btn btn-outline btn-sm" type="button" data-revoke-device="' + esc(d.id) + '">Sign out</button>' : ""; } }
+      ], "This card hasn't been opened on any phone yet.")
     };
 
     m.body.innerHTML =
@@ -93,14 +102,17 @@
         '<div class="stat-card"><div class="stat-card__label">Purchases</div><div class="stat-card__value">' + A.num(c.purchase_count) + "</div></div>" +
       "</div>" +
       '<dl class="kv">' +
-        "<dt>Email</dt><dd>" + esc(c.email) + "</dd><dt>Mobile</dt><dd>" + esc(c.phone || "—") + "</dd>" +
+        "<dt>Mobile</dt><dd><strong>" + esc(c.phone || "—") + "</strong></dd>" + (c.full_name ? "<dt>Name</dt><dd>" + esc(c.full_name) + "</dd>" : "") +
+        (c.email ? "<dt>Email</dt><dd>" + esc(c.email) + " <span class=\"muted\">(legacy account)</span></dd>" : "") +
+        "<dt>Card created</dt><dd>" + esc({ qr: "Store QR", web: "Website", staff: "By staff", legacy: "Legacy account" }[c.signup_source] || c.signup_source || "—") + "</dd>" +
+        "<dt>Verified in store</dt><dd>" + (c.verified_at ? A.date(c.verified_at, true) : "Not yet") + "</dd>" +
+        "<dt>Trusted phones</dt><dd>" + A.num(c.active_devices) + (c.pending_devices ? ' · <strong style="color:var(--warning)">' + c.pending_devices + " waiting for approval</strong>" : "") + "</dd>" +
         "<dt>Birthday</dt><dd>" + (c.date_of_birth ? A.date(c.date_of_birth) : "—") + "</dd>" +
-        "<dt>Marketing</dt><dd>" + (c.marketing_opt_in ? "Opted in" : "Not opted in") + "</dd>" +
         "<dt>Joined</dt><dd>" + A.date(c.created_at, true) + "</dd><dt>Last stamp</dt><dd>" + (c.last_stamp_at ? A.date(c.last_stamp_at, true) : "Never") + "</dd>" +
       "</dl>" +
       '<div class="sub-tabs" role="tablist">' +
         '<button type="button" data-sub="stamps" aria-selected="true">Stamps</button><button type="button" data-sub="purchases" aria-selected="false">Purchases</button>' +
-        '<button type="button" data-sub="rewards" aria-selected="false">Rewards</button><button type="button" data-sub="cards" aria-selected="false">Cards</button></div>' +
+        '<button type="button" data-sub="rewards" aria-selected="false">Rewards</button><button type="button" data-sub="cards" aria-selected="false">Cards</button><button type="button" data-sub="devices" aria-selected="false">Phones</button></div>' +
       '<div data-sub-panel></div>';
 
     var sp = m.body.querySelector("[data-sub-panel]");
@@ -115,6 +127,13 @@
     m.body.addEventListener("click", async function (e) {
       var act = e.target.closest("[data-act]");
       var cancelBtn = e.target.closest("[data-cancel-reward]");
+      var revokeBtn = e.target.closest("[data-revoke-device]");
+      if (revokeBtn) {
+        if (!(await A.confirm({ title: "Sign out this phone", message: "The card will no longer open on that phone until the customer is verified again in store.", danger: true, confirmLabel: "Sign out" }))) return;
+        try { await A.rpc("staff_revoke_device", { p_device_id: revokeBtn.dataset.revokeDevice }); BF.toast("Phone signed out.", "success"); m.close(); openCustomer(c); }
+        catch (err) { BF.toast(err.message, "error"); }
+        return;
+      }
       if (act && act.dataset.act === "edit") { m.close(); editCustomer(c); }
       if (act && act.dataset.act === "toggle") {
         var ok = await A.confirm({ title: c.is_active ? "Deactivate membership" : "Reactivate membership",
@@ -144,21 +163,20 @@
     A.openForm({
       title: "Edit customer",
       fields: [
-        { name: "full_name", label: "Full name", required: true, value: c.full_name, maxlength: 80 },
-        { name: "phone", label: "Mobile number", type: "tel", value: c.phone, maxlength: 20 },
+        { name: "phone", label: "Mobile number", type: "tel", required: true, value: c.phone, maxlength: 20, hint: "10-digit Indian number or +country code. Must not be used by another card." },
+        { name: "full_name", label: "Name (optional)", value: c.full_name, maxlength: 80 },
         { name: "date_of_birth", label: "Date of birth", type: "date", value: c.date_of_birth },
-        { name: "email", label: "Email (managed in Supabase Auth)", value: c.email, readonly: true },
         { name: "is_active", label: "Membership active", type: "checkbox", value: c.is_active }
       ],
       validate: function (v) {
         return {
-          full_name: BF.validate.fullName(v.full_name),
-          phone: v.phone ? BF.validate.phone(v.phone) : ""
+          full_name: v.full_name ? BF.validate.fullName(v.full_name) : "",
+          phone: BF.phone.validate(v.phone)
         };
       },
       onSubmit: async function (v) {
         await A.rpc("admin_update_customer", {
-          p_customer_id: c.id, p_full_name: v.full_name.replace(/\s+/g, " "), p_phone: v.phone ? BF.validate.normalizePhone(v.phone) : null,
+          p_customer_id: c.id, p_full_name: v.full_name ? v.full_name.replace(/\s+/g, " ") : null, p_phone: v.phone,
           p_date_of_birth: v.date_of_birth || null, p_is_active: v.is_active
         });
         BF.toast("Customer updated.", "success");
@@ -174,7 +192,7 @@
     } catch (err) { BF.toast(err.message, "error"); return; }
     if (!rewards.length) { BF.toast("Create an active reward first (Rewards page).", "warning"); return; }
     A.openForm({
-      title: "Issue reward to " + c.full_name, size: "sm",
+      title: "Issue reward to " + A.who(c), size: "sm",
       fields: [
         { name: "reward_id", label: "Reward", type: "select", required: true, options: [{ value: "", label: "Choose a reward" }].concat(rewards.map(function (r) { return { value: r.id, label: r.title }; })) },
         { name: "note", label: "Reason / note", type: "textarea", maxlength: 300, placeholder: "e.g. Apology for delayed order" }
@@ -193,15 +211,15 @@
 
     table = new A.DataTable({
       el: document.getElementById("customers-table"),
-      searchPlaceholder: "Search name, email, phone or membership ID",
+      searchPlaceholder: "Search mobile, membership ID or name",
       filters: [
         { key: "status", label: "Status", options: [{ value: "", label: "All statuses" }, { value: "active", label: "Active" }, { value: "inactive", label: "Deactivated" }] },
         { key: "rewards", label: "Rewards", options: [{ value: "", label: "Any rewards" }, { value: "open", label: "Has unused rewards" }] }
       ],
       defaultSort: { key: "created_at", asc: false },
       columns: [
-        { key: "full_name", label: "Member", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(r.full_name) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
-        { key: "email", label: "Contact", render: function (r) { return esc(r.email) + '<span class="cell-sub">' + esc(r.phone || "—") + "</span>"; } },
+        { key: "phone", label: "Mobile", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(r.phone || r.email || "—") + '</span><span class="cell-sub">' + esc(r.membership_id) + (r.full_name ? " · " + esc(r.full_name) : "") + "</span>"; } },
+        { key: "signup_source", label: "Source", render: function (r) { return esc({ qr: "Store QR", web: "Website", staff: "Staff", legacy: "Legacy" }[r.signup_source] || "—") + '<span class="cell-sub">' + (r.verified_at ? "Verified" : "Not verified") + " · " + A.num(r.active_devices) + " phone(s)</span>"; } },
         { key: "current_stamps", label: "Current card", sortable: true, render: function (r) { return A.miniProgress(r.current_stamps, r.stamps_required); } },
         { key: "total_stamps", label: "Total stamps", sortable: true, className: "num" },
         { key: "purchase_count", label: "Purchases", sortable: true, className: "num" },
@@ -212,8 +230,8 @@
       ],
       exportName: "bonfree-customers",
       exportColumns: [
-        { key: "membership_id", label: "Membership ID" }, { key: "full_name", label: "Name" }, { key: "email", label: "Email" },
-        { key: "phone", label: "Phone" }, { key: "date_of_birth", label: "Date of birth" }, { key: "marketing_opt_in", label: "Marketing opt-in" },
+        { key: "membership_id", label: "Membership ID" }, { key: "phone", label: "Mobile" }, { key: "full_name", label: "Name" },
+        { key: "signup_source", label: "Card created via" }, { key: "verified_at", label: "Verified in store" }, { key: "active_devices", label: "Trusted phones" }, { key: "last_seen_at", label: "Last opened card" },
         { key: "current_stamps", label: "Current stamps" }, { key: "total_stamps", label: "Total stamps" }, { key: "completed_cards", label: "Completed cards" },
         { key: "purchase_count", label: "Purchases" }, { key: "open_rewards", label: "Open rewards" }, { key: "last_stamp_at", label: "Last stamp" },
         { key: "is_active", label: "Active" }, { key: "created_at", label: "Joined" }
@@ -224,5 +242,7 @@
 
     var id = new URLSearchParams(location.search).get("id");
     if (id && /^[0-9a-f-]{36}$/i.test(id)) openCustomer({ id: id, full_name: "Customer" });
+    var qs = new URLSearchParams(location.search).get("q");
+    if (qs) { var si = document.querySelector("#customers-table .dt-search input"); if (si) { si.value = qs; si.dispatchEvent(new Event("input")); } }
   });
 })(window.BF);

@@ -18,13 +18,13 @@
 
     try {
       var res = await Promise.all([
-        A.rpc("report", Object.assign({ p_report: "daily_registrations" }, args)),
-        A.rpc("report", Object.assign({ p_report: "stamps_awarded" }, args)),
-        A.rpc("report", Object.assign({ p_report: "rewards_redeemed" }, args)),
-        A.rpc("report", Object.assign({ p_report: "purchase_frequency" }, args)),
-        A.rpc("report", Object.assign({ p_report: "top_customers" }, args)),
-        A.rpc("report", Object.assign({ p_report: "programme_performance" }, args)),
-        A.rpc("report", { p_report: "monthly_growth", p_from: iso(new Date(Date.now() - 365 * 86400000)), p_to: iso(to) })
+        A.rpc("report2", Object.assign({ p_report: "daily_registrations" }, args)),
+        A.rpc("report2", Object.assign({ p_report: "stamps_awarded" }, args)),
+        A.rpc("report2", Object.assign({ p_report: "rewards_redeemed" }, args)),
+        A.rpc("report2", Object.assign({ p_report: "purchase_frequency" }, args)),
+        A.rpc("report2", Object.assign({ p_report: "top_customers" }, args)),
+        A.rpc("report2", Object.assign({ p_report: "programme_performance" }, args)),
+        A.rpc("report2", { p_report: "monthly_growth", p_from: iso(new Date(Date.now() - 365 * 86400000)), p_to: iso(to) })
       ]);
       var reg = res[0], stamps = res[1], red = res[2], freq = res[3], top = res[4], prog = res[5], growth = res[6];
 
@@ -49,7 +49,7 @@
       BF.charts.hbars(chart("frequency"), freq.map(function (f) { return { label: f.bucket, value: Number(f.customers) }; }));
 
       document.getElementById("top-customers").innerHTML = top.length ? top.map(function (t, i) {
-        return "<tr><td>" + (i + 1) + '</td><td><span class="cell-main">' + esc(t.full_name) + '</span><span class="cell-sub">' + esc(t.membership_id) +
+        return "<tr><td>" + (i + 1) + '</td><td><span class="cell-main">' + esc(t.full_name || t.phone || t.membership_id) + '</span><span class="cell-sub">' + esc(t.membership_id) +
           '</span></td><td class="num">' + A.num(t.visits) + '</td><td class="num">' + A.num(t.stamps) + '</td><td class="num">' + A.money(t.spend) + "</td></tr>";
       }).join("") : '<tr><td colspan="5"><div class="dt-empty">No stamp activity in this period.</div></td></tr>';
 

@@ -94,7 +94,7 @@
         document.getElementById("activity-log").scrollIntoView({ behavior: "smooth" });
         return;
       }
-      if (!(await A.confirm({ title: "Remove staff access", message: "Remove staff access for " + row.full_name + "? Their account becomes a normal customer account. Their past activity stays in the audit log.", danger: true, confirmLabel: "Remove access" }))) return;
+      if (!(await A.confirm({ title: "Remove staff access", message: "Remove staff access for " + row.full_name + "? They can no longer sign in to the staff area. Their past activity stays in the audit log.", danger: true, confirmLabel: "Remove access" }))) return;
       try { await A.rpc("admin_remove_staff", { p_profile_id: row.id }); BF.toast("Staff access removed.", "success"); table.load(); logTable.load(); }
       catch (err) { BF.toast(err.message, "error"); }
     });

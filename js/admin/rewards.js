@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BONFREE-HUB — Rewards (admin/rewards.html)
+   BONFREE — Rewards (admin/rewards.html)
    Reward definitions + every voucher issued to customers.
    Stamp rewards unlock automatically (inside award_stamps). Birthday and
    manual rewards are issued with server functions.
@@ -39,6 +39,7 @@
         { name: "programme_id", label: "Loyalty programme", type: "select", value: r.programme_id || (programmes.filter(function (p) { return p.is_active; })[0] || {}).id || "",
           options: [{ value: "", label: "— none —" }].concat(programmes.map(function (p) { return { value: p.id, label: p.name + " (" + p.stamps_required + " stamps)" + (p.is_active ? " · active" : "") }; })) },
         { name: "required_stamps", label: "Stamps required to unlock", type: "number", min: 1, max: 30, step: 1, integer: true, value: r.required_stamps || "" },
+        { name: "terms", label: "Conditions shown to the customer (optional)", type: "textarea", value: r.terms, maxlength: 300, placeholder: "e.g. Full-price items only. One per visit." },
         { name: "validity_days", label: "Voucher valid for (days after unlock)", type: "number", required: true, min: 1, max: 3650, step: 1, integer: true, value: r.validity_days || 60 },
         { name: "redemption_limit", label: "Total redemption limit (optional)", type: "number", min: 1, max: 1000000, step: 1, integer: true, value: r.redemption_limit || "", hint: "Maximum vouchers issued in total. Empty = unlimited. Each customer gets a reward at most once per card / birthday / grant." },
         { name: "valid_from", label: "Available from (optional)", type: "datetime-local", value: A.toLocalInput(r.valid_from) },
@@ -62,7 +63,7 @@
       onSubmit: async function (v) {
         var stamps = v.trigger === "stamps";
         var row = {
-          title: v.title, reward_type: v.reward_type, description: v.description || null,
+          title: v.title, reward_type: v.reward_type, description: v.description || null, terms: v.terms || null,
           value: v.value === "" ? null : Number(v.value),
           programme_id: stamps ? v.programme_id : null,
           required_stamps: stamps ? Number(v.required_stamps) : null,
@@ -162,7 +163,7 @@
       columns: [
         { key: "voucher_code", label: "Voucher", sortable: true, render: function (r) { return '<span class="voucher-code">' + esc(r.voucher_code) + "</span>"; } },
         { key: "reward_title", label: "Reward", sortable: true },
-        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(r.customer_name) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
+        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(A.who(r)) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
         { key: "unlocked_at", label: "Issued", sortable: true, render: function (r) { return A.date(r.unlocked_at); } },
         { key: "expires_at", label: "Expires", sortable: true, render: function (r) { return A.date(r.expires_at); } },
         { key: "effective_status", label: "Status", render: function (r) { return A.badge(r.effective_status); } },

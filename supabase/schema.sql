@@ -117,8 +117,8 @@ create table if not exists public.app_settings (
 -- v2: storefront / review / social settings (added to existing installs too)
 alter table public.app_settings add column if not exists tagline            text check (tagline is null or char_length(tagline) <= 120);
 alter table public.app_settings add column if not exists phone_country_code text not null default '91' check (phone_country_code ~ '^[1-9][0-9]{0,3}$');
-alter table public.app_settings add column if not exists google_review_url  text check (google_review_url is null or google_review_url ~ '^https://[^\s<>"]{4,400}$');
-alter table public.app_settings add column if not exists maps_url           text check (maps_url is null or maps_url ~ '^https://[^\s<>"]{4,400}$');
+alter table public.app_settings add column if not exists google_review_url  text check (google_review_url is null or (char_length(google_review_url) <= 400 and google_review_url ~ '^https://[^\s<>"]+$'));
+alter table public.app_settings add column if not exists maps_url           text check (maps_url is null or (char_length(maps_url) <= 600 and maps_url ~ '^https://[^\s<>"]+$'));
 alter table public.app_settings add column if not exists instagram_url      text check (instagram_url is null or instagram_url ~ '^https://(www\.)?instagram\.com/[^\s<>"]{1,200}$');
 alter table public.app_settings add column if not exists whatsapp_number    text check (whatsapp_number is null or whatsapp_number ~ '^\+?[0-9]{7,15}$');
 alter table public.app_settings add column if not exists latitude           numeric(9,6) check (latitude is null or latitude between -90 and 90);
@@ -1460,19 +1460,28 @@ begin
 end $$;
 
 -- Manager: edit a customer's details / activate / deactivate.
+-- v2: the name is optional (phone-only customers); the mobile number must be valid.
 create or replace function public.admin_update_customer(p_customer_id uuid, p_full_name text, p_phone text,
                                                         p_date_of_birth date, p_is_active boolean)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare v profiles%rowtype;
+declare v profiles%rowtype; v_name text := nullif(btrim(coalesce(p_full_name, '')), ''); v_phone text;
 begin
   if not public.has_permission('manage_customers') then perform public._fail('NOT_AUTHORISED', 'You do not have permission to edit customers.'); end if;
-  if p_full_name is null or char_length(btrim(p_full_name)) < 2 then perform public._fail('INVALID_NAME', 'Enter a valid name.'); end if;
-  if public.normalize_phone(p_phone) is not null and exists (select 1 from profiles where phone = public.normalize_phone(p_phone) and id <> p_customer_id) then
-    perform public._fail('DUPLICATE_PHONE', 'Another member already uses this mobile number.');
+  if v_name is not null and char_length(v_name) < 2 then perform public._fail('INVALID_NAME', 'Name must be at least 2 characters (or leave it empty).'); end if;
+  if nullif(btrim(coalesce(p_phone, '')), '') is not null then
+    v_phone := public.canonical_phone(p_phone);
+    if v_phone is null then perform public._fail('INVALID_PHONE', 'Enter a valid mobile number.'); end if;
+    if exists (select 1 from profiles where phone = v_phone and id <> p_customer_id) then
+      perform public._fail('DUPLICATE_PHONE', 'Another card already uses this mobile number.');
+    end if;
   end if;
-  update profiles set full_name = p_full_name, phone = p_phone, date_of_birth = p_date_of_birth, is_active = coalesce(p_is_active, is_active)
-   where id = p_customer_id and role = 'customer' returning * into v;
-  if v.id is null then perform public._fail('NOT_FOUND', 'Customer not found.'); end if;
+  select * into v from profiles where id = p_customer_id and role = 'customer' for update;
+  if not found then perform public._fail('NOT_FOUND', 'Customer not found.'); end if;
+  if v_phone is null and v.email is null then
+    perform public._fail('PHONE_REQUIRED', 'A loyalty card needs a mobile number.');
+  end if;
+  update profiles set full_name = v_name, phone = v_phone, date_of_birth = p_date_of_birth, is_active = coalesce(p_is_active, is_active)
+   where id = p_customer_id returning * into v;
   perform public.write_audit('customer.updated', 'profiles', v.id::text,
     jsonb_build_object('full_name', v.full_name, 'phone', v.phone, 'is_active', v.is_active));
   return to_jsonb(v);
@@ -2450,6 +2459,14 @@ alter table public.app_secrets      enable row level security;
 
 -- No direct API access at all (functions only):
 revoke all on public.customer_devices, public.rate_limits, public.qr_scans, public.app_secrets from anon, authenticated;
+
+-- Staff may read device METADATA (for the admin customer list) — never the
+-- token hash or the link code (column-level grant).
+grant select (id, customer_id, status, device_label, verified_via, verified_by, created_at, verified_at, last_seen_at, revoked_at, link_expires_at)
+  on public.customer_devices to authenticated;
+drop policy if exists customer_devices_staff_read on public.customer_devices;
+create policy customer_devices_staff_read on public.customer_devices for select to authenticated
+  using ((select public.is_staff_member()));
 
 -- feedback: permitted staff can read and set status / note
 revoke all on public.feedback from anon, authenticated;

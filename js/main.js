@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BONFREE-HUB — Shared site behaviour
+   BONFREE — Shared site behaviour
    --------------------------------------------------------------------------
    Load order on every page (all with `defer`):
      supabase-js CDN → config.js → supabase.js → layout.js → main.js → page script
@@ -161,24 +161,22 @@ window.BF = window.BF || {};
     }
   }
 
-  /* Show "My Card / Logout" instead of "Login / Join" when signed in */
-  async function initAuthAwareNav() {
-    var session = await BF.getSession();
-    var signedIn = Boolean(session);
-    document.querySelectorAll("[data-auth]").forEach(function (el) {
-      var wantMember = el.getAttribute("data-auth") === "member";
-      el.hidden = wantMember ? !signedIn : signedIn;
-    });
-  }
-
   /* Store settings (currency, contact details) live in the database table
      app_settings so the admin can change them in Admin → Settings. */
   BF.loadSettings = async function () {
     if (!BF.sb) return null;
     try {
-      var res = await BF.sb.from("app_settings").select("store_name, currency, timezone, contact_email, contact_phone, address, opening_hours").eq("id", 1).maybeSingle();
+      var res = await BF.sb.from("app_settings").select("*").eq("id", 1).maybeSingle();
       if (res.error || !res.data) return null;
       var s = res.data, b = window.BF_CONFIG.business;
+      if (s.store_name) b.name = s.store_name;
+      if (s.tagline) b.tagline = s.tagline;
+      if (s.google_review_url) b.googleReviewUrl = s.google_review_url;
+      if (s.maps_url) b.mapsUrl = s.maps_url;
+      if (s.instagram_url) b.socials.instagram = s.instagram_url;
+      if (s.whatsapp_number) b.socials.whatsapp = "https://wa.me/" + String(s.whatsapp_number).replace(/[^0-9]/g, "");
+      if (s.latitude != null) b.latitude = s.latitude;
+      if (s.longitude != null) b.longitude = s.longitude;
       if (s.currency) BF.CURRENCY = s.currency;
       if (s.contact_email) b.email = s.contact_email;
       if (s.contact_phone) b.phone = s.contact_phone;
@@ -229,6 +227,35 @@ window.BF = window.BF || {};
     }
   }
 
+  /* Website content blocks (Admin → Website Content). Cached per page load. */
+  var contentCache = null;
+  BF.loadContent = function () {
+    if (contentCache) return contentCache;
+    contentCache = (async function () {
+      if (!BF.sb) return {};
+      try {
+        var res = await BF.sb.from("site_content").select("key, value");
+        if (res.error) return {};
+        var out = {};
+        (res.data || []).forEach(function (r) { out[r.key] = r.value || {}; });
+        return out;
+      } catch (e) { return {}; }
+    })();
+    return contentCache;
+  };
+
+  /* Fill [data-content="home.title"] elements with editable text. */
+  BF.applyContent = async function () {
+    var els = document.querySelectorAll("[data-content]");
+    if (!els.length) return;
+    var c = await BF.loadContent();
+    els.forEach(function (el) {
+      var path = el.getAttribute("data-content").split(".");
+      var v = c[path[0]] && c[path[0]][path[1]];
+      if (typeof v === "string" && v.trim()) el.textContent = v;
+    });
+  };
+
   /* ---------- Boot ---------- */
   document.addEventListener("DOMContentLoaded", function () {
     if (BF.renderLayout) BF.renderLayout();
@@ -237,7 +264,6 @@ window.BF = window.BF || {};
     initIcons();
     initPasswordToggles();
     initLogout();
-    initAuthAwareNav();
     // Pull live store settings, then refresh anything that shows them.
     BF.settingsReady = BF.loadSettings().then(function (st) {
       if (st && BF.renderLayout && document.getElementById("site-footer")) BF.renderLayout.footerOnly();
@@ -245,6 +271,7 @@ window.BF = window.BF || {};
       return st;
     });
     BF.observeReveal();
+    BF.applyContent();
     // Failsafe: if scrolling/observer misbehaves, never leave content invisible.
     setTimeout(function () {
       document.querySelectorAll(".reveal:not(.is-visible)").forEach(function (el) {

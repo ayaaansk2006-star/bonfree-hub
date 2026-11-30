@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BONFREE-HUB — Purchase records (admin/purchases.html)
+   BONFREE — Purchase records (admin/purchases.html)
    Every purchase recorded at the till (qualifying or not). Receipt numbers
    are unique, which is what prevents duplicate stamps.
    ========================================================================== */
@@ -23,7 +23,7 @@
       columns: [
         { key: "created_at", label: "Date", sortable: true, render: function (r) { return '<span class="nowrap">' + A.date(r.created_at, true) + "</span>"; } },
         { key: "purchase_reference", label: "Receipt", sortable: true },
-        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(r.customer_name) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
+        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(A.who(r)) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
         { key: "amount", label: "Amount", sortable: true, className: "num", render: function (r) { return A.money(r.amount); } },
         { key: "qualified", label: "Loyalty", render: function (r) { return A.badge(r.qualified ? "qualified" : "not_qualified"); } },
         { key: "stamps_awarded", label: "Stamps", className: "num", render: function (r) { return r.stamps_awarded ? "+" + esc(r.stamps_awarded) + (r.stamp_status === "reversed" ? ' <span class="cell-sub">reversed</span>' : "") : "—"; } },

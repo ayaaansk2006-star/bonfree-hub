@@ -1,182 +1,169 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BONFREE-HUB — Shop More. Earn More.</title>
-  <meta name="description" content="BONFREE-HUB clothing store and Loyalty Club. Collect stamps with every qualifying purchase and unlock exclusive fashion rewards.">
-  <meta name="theme-color" content="#0a0a0a">
-
-  <!-- Fonts -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BONFREE — Streetwear store & digital stamp card</title>
+  <meta name="description" content="BONFREE streetwear: oversized tees, hoodies, cargos and jackets. Scan the QR in store, enter your mobile number and collect stamps to unlock rewards — no app, no signup.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bonfree-hub.vercel.app/">
+  <meta name="theme-color" content="#FBF7F0">
+  <meta name="color-scheme" content="light">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BONFREE">
+  <meta property="og:title" content="BONFREE — Streetwear store & digital stamp card">
+  <meta property="og:description" content="BONFREE streetwear: oversized tees, hoodies, cargos and jackets. Scan the QR in store, enter your mobile number and collect stamps to unlock rewards — no app, no signup.">
+  <meta property="og:url" content="https://bonfree-hub.vercel.app/">
+  <meta property="og:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="BONFREE — Streetwear store & digital stamp card">
+  <meta name="twitter:description" content="BONFREE streetwear: oversized tees, hoodies, cargos and jackets. Scan the QR in store, enter your mobile number and collect stamps to unlock rewards — no app, no signup.">
+  <meta name="twitter:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BONFREE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-
-  <!-- Styles -->
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/landing.css">
-  <link rel="stylesheet" href="css/responsive.css">
-  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
-
-  <!-- Scripts (defer = run in order after the page is parsed) -->
+  <link rel="preconnect" href="https://iqqbozjurbgqcitaouyt.supabase.co" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/card.css">
+  <script type="application/ld+json" id="ld-store">{"@context": "https://schema.org", "@type": "ClothingStore", "@id": "https://bonfree-hub.vercel.app/#store", "name": "BONFREE — The Bornfree Hub", "url": "https://bonfree-hub.vercel.app/", "logo": "https://bonfree-hub.vercel.app/assets/brand/logo.png", "image": "https://bonfree-hub.vercel.app/assets/images/store.jpg", "description": "Streetwear store for oversized T-shirts, hoodies, cargos and jackets, with a free digital stamp card loyalty programme.", "currenciesAccepted": "INR", "paymentAccepted": "Cash, Card, UPI", "priceRange": "₹₹", "address": {"@type": "PostalAddress", "addressCountry": "IN"}}</script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script defer src="js/config.js"></script>
   <script defer src="js/supabase.js"></script>
   <script defer src="js/layout.js"></script>
   <script defer src="js/main.js"></script>
-  <script defer src="js/loyalty.js"></script>
+  <script defer src="js/card-core.js"></script>
+  <script defer src="js/content.js"></script>
   <script defer src="js/home.js"></script>
+  <script defer src="js/pwa.js"></script>
 </head>
-<body data-page="home" data-header="transparent">
+<body data-page="home">
   <a class="skip-link" href="#main">Skip to content</a>
-
-  <div class="page-loader" aria-hidden="true">
-    <div class="page-loader__inner">
-      <div class="page-loader__logo">BONFREE-HUB</div>
-      <div class="page-loader__bar"></div>
-    </div>
-  </div>
-
+  <div class="demo-banner" data-content="announcement.text" style="background:var(--ink);color:var(--paper);border-bottom-color:var(--ink)">Scan the QR at the counter · collect stamps · unlock rewards</div>
   <header id="site-header"></header>
-
   <main id="main">
-    <!-- A. HERO -->
-    <section class="hero" aria-label="Introduction">
-      <div class="hero__media">
-        <img src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=2000&q=80"
-             alt="Model wearing a tailored monochrome outfit" fetchpriority="high">
-      </div>
-      <div class="container hero__content">
+    <section class="hero">
+      <div class="container hero__grid">
         <div>
-          <span class="eyebrow">BONFREE-HUB Loyalty Club</span>
-          <h1>Shop more.<br><em>Earn more.</em></h1>
-          <p class="hero__sub">Every qualifying purchase earns you a stamp on your digital loyalty card. Collect stamps, unlock rewards and enjoy members-only offers — all from your phone.</p>
-          <div class="hero__actions">
-            <a href="register.html" class="btn btn-light">Join Now</a>
-            <a href="loyalty.html" class="btn btn-ghost-light">Explore Rewards</a>
-          </div>
+          <span class="hero__kicker"><i></i><span data-content="home.kicker">Streetwear · Store loyalty</span></span>
+          <h1><span class="line">Born free.</span><span class="line red">Dressed</span><span class="line"><span class="scribble">loud.</span></span></h1>
+          <p class="hero__lead" data-content="home.subtitle">Oversized tees, heavyweight hoodies and cargos that move with you. Scan, collect stamps on every visit and unlock rewards in store.</p>
+          <form class="quick-card" id="quick-form" novalidate>
+            <label class="quick-card__label" for="quick-form-phone"><span>Open your stamp card</span><span>No app · No signup</span></label>
+            <div class="phone-field"><span class="phone-field__cc" aria-hidden="true">+91</span>
+              <input id="quick-form-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210" maxlength="16" aria-describedby="quick-form-err">
+              <button class="btn btn-primary" type="submit">Open card</button></div>
+            <p class="field__error" id="quick-form-err" role="alert"></p>
+            <p class="quick-card__fine">Your number is your loyalty ID. First visit? Your card is created instantly.</p>
+          </form>
+          <div class="hero__actions"><a class="btn btn-outline" href="drops.html"><span data-icon="fire"></span>Latest drops</a><a class="btn btn-ghost" href="#how">How it works</a></div>
         </div>
-        <aside class="hero__aside">
-          <div class="hero__stat">10</div>
-          <p>stamps completes a card. Your reward unlocks automatically — no paper cards, no lost stamps.</p>
-        </aside>
+        <div class="hero__media">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="hero__photo"><img src="assets/images/hero-hoodie-sm.jpg" srcset="assets/images/hero-hoodie-sm.jpg 800w, assets/images/hero-hoodie.jpg 1600w" sizes="(min-width: 960px) 44vw, 92vw" alt="Model in a white hoodie and sunglasses crouching against an orange and white wall" width="800" height="1000" fetchpriority="high"></div>
+          <div class="hero__minicard" id="hero-minicard" aria-hidden="true"></div>
+          <span class="sticker" id="hero-sticker">10 stamps<small>= free reward</small></span>
+        </div>
       </div>
-      <div class="scroll-cue" aria-hidden="true"></div>
+      <div class="hero__bg-word" aria-hidden="true">Born free</div>
     </section>
-
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee__track">
-        <span>New Season</span><span>Members Rewarded</span><span>Timeless Tailoring</span><span>Exclusive Previews</span><span>Birthday Offers</span>
-        <span>New Season</span><span>Members Rewarded</span><span>Timeless Tailoring</span><span>Exclusive Previews</span><span>Birthday Offers</span>
-      </div>
-    </div>
-
-    <!-- B. ABOUT -->
-    <section class="section" id="about">
-      <div class="container split">
-        <div class="split__media reveal">
-          <div class="img-frame">
-            <img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1200&q=80"
-                 alt="Inside the BONFREE-HUB clothing store" loading="lazy">
-          </div>
-          <div class="split__caption">
-            <strong>Curated</strong>
-            <span>Pieces chosen to last</span>
-          </div>
-        </div>
-        <div class="reveal reveal-delay-1">
-          <span class="eyebrow">About BONFREE-HUB</span>
-          <h2>Modern clothing, made to be lived in.</h2>
-          <p class="lead">BONFREE-HUB is a clothing and fashion store for people who value clean lines, quality fabrics and pieces that work season after season.</p>
-          <p class="muted">From everyday essentials to statement tailoring, every collection is selected with care. Our Loyalty Club is our way of saying thank you to the customers who keep coming back.</p>
-          <a href="about.html" class="btn btn-outline" style="margin-top:var(--space-4)">Our Story</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- C. LOYALTY PROGRAMME -->
-    <section class="section section--dark" id="how-it-works">
+  <div class="marquee marquee--tilt" aria-hidden="true"><div class="marquee__track"><span>Oversized tees</span><span>Heavyweight hoodies</span><span>Utility cargos</span><span>Scan · Stamp · Unlock</span><span>Streetwear for the block</span><span>Oversized tees</span><span>Heavyweight hoodies</span><span>Utility cargos</span><span>Scan · Stamp · Unlock</span><span>Streetwear for the block</span></div></div>
+    <section class="section" id="how">
       <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">How it works</span>
-          <h2>Four steps to your next reward.</h2>
-        </div>
+        <div class="section-head"><div><span class="eyebrow">How it works</span><h2>Scan. Stamp.<br><span style="color:var(--red)">Unlock.</span></h2></div>
+          <p>Your stamp card lives on your phone. No app to download, no account, no password — just your mobile number.</p></div>
         <div class="steps">
-          <div class="step reveal"><div class="step__num">01</div><h3>Join free</h3><p>Create your account in under a minute and receive your unique membership ID.</p></div>
-          <div class="step reveal reveal-delay-1"><div class="step__num">02</div><h3>Show your QR</h3><p>Open your digital card at the till. Our staff scan your personal QR code.</p></div>
-          <div class="step reveal reveal-delay-2"><div class="step__num">03</div><h3>Collect stamps</h3><p>Each qualifying purchase adds stamps to your card, verified securely in-store.</p></div>
-          <div class="step reveal reveal-delay-3"><div class="step__num">04</div><h3>Unlock rewards</h3><p>Complete your card and your reward unlocks automatically, ready to redeem.</p></div>
+          <div class="step reveal"><div class="step__icon" style="--c:var(--orange)"><span data-icon="scan"></span></div><h3>Scan the QR</h3><p>Find the BONFREE QR at the counter, entrance, on your bag or receipt.</p></div>
+          <div class="step reveal reveal-delay-1"><div class="step__icon" style="--c:var(--sun)"><span data-icon="phone"></span></div><h3>Enter your number</h3><p>New here? Your card is created instantly. Back again? It opens right up.</p></div>
+          <div class="step reveal reveal-delay-2"><div class="step__icon" style="--c:#9ED3DD"><span data-icon="qr"></span></div><h3>Shop &amp; show QR</h3><p>After you pay, staff scan your card QR and add your stamps — <span id="earn-rule">one per purchase</span>.</p></div>
+          <div class="step reveal reveal-delay-3"><div class="step__icon" style="--c:#F2B8D2"><span data-icon="gift"></span></div><h3>Unlock rewards</h3><p>Hit a milestone and your reward appears on your card, ready to redeem.</p></div>
         </div>
+        <div class="milestones" id="milestones"></div>
+        <div style="margin-top:28px;display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-primary btn-lg" href="card.html"><span data-icon="card"></span><span data-content="home.card_cta">Open my stamp card</span></a><a class="btn btn-outline btn-lg" href="rewards.html"><span data-icon="gift"></span>My rewards</a></div>
       </div>
     </section>
-
-    <section class="section">
-      <div class="container loyalty-showcase">
-        <div class="reveal">
-          <div id="sample-card" aria-label="Example loyalty card"></div>
-          <p class="muted text-center" style="font-size:.8rem;margin-top:var(--space-4)">Example card for illustration only.</p>
-        </div>
-        <div class="reveal reveal-delay-1">
-          <span class="eyebrow">Your digital card</span>
-          <h2>Every stamp, beautifully tracked.</h2>
-          <p class="lead">Your card lives on your phone. See exactly how many stamps you have, how many are left and what you're about to unlock.</p>
-          <ul class="ladder" style="margin-top:var(--space-6)">
-            <li><span class="ladder__stamps">5</span><span class="ladder__title">Member voucher<small>A discount on your next purchase</small></span><span class="badge">Tier 1</span></li>
-            <li><span class="ladder__stamps">10</span><span class="ladder__title">Card complete<small>Our signature loyalty reward</small></span><span class="badge badge--dark">Tier 2</span></li>
-          </ul>
-          <p class="muted" style="font-size:.85rem;margin-top:var(--space-4)">Reward tiers and values are set by the store and may change. Current rewards are always shown in your dashboard.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- D. BENEFITS -->
-    <section class="section section--pearl">
+    <section class="section section--cream grain" data-optional>
       <div class="container">
-        <div class="section-head text-center reveal">
-          <span class="eyebrow">Member benefits</span>
-          <h2>More than a stamp card.</h2>
-        </div>
-        <div class="grid grid-4">
-          <article class="benefit reveal"><div class="benefit__icon" data-icon="gift"></div><h3>Shopping rewards</h3><p>Complete your card to unlock exclusive rewards on the pieces you love.</p></article>
-          <article class="benefit reveal reveal-delay-1"><div class="benefit__icon" data-icon="tag"></div><h3>Member discounts</h3><p>Special member-only pricing on selected collections throughout the year.</p></article>
-          <article class="benefit reveal reveal-delay-2"><div class="benefit__icon" data-icon="cake"></div><h3>Birthday offers</h3><p>A little something from us to celebrate your birthday month.</p></article>
-          <article class="benefit reveal reveal-delay-3"><div class="benefit__icon" data-icon="spark"></div><h3>Exclusive promotions</h3><p>Early access to new arrivals, private events and limited campaigns.</p></article>
-        </div>
+        <div class="section-head"><div><span class="eyebrow">Fresh in store</span><h2>Latest drops</h2></div><a class="btn btn-dark" href="drops.html">All drops <span data-icon="arrow"></span></a></div>
+        <div class="rail" id="drops-rail"><div class="skeleton" style="height:420px"></div><div class="skeleton" style="height:420px"></div><div class="skeleton" style="height:420px"></div></div>
       </div>
     </section>
-
-    <!-- Editorial gallery -->
+    <section class="section" id="collections" data-optional>
+      <div class="container">
+        <div class="section-head"><div><span class="eyebrow">Collections</span><h2>Built for <span class="marker" style="color:var(--red)">every day</span></h2></div><p>Oversized fits, utility details and heavyweight fabrics — browse online, try them on in store.</p></div>
+        <div class="collections" id="collections-grid"></div>
+      </div>
+    </section>
+    <section class="section section--cream" data-optional>
+      <div class="container">
+        <div class="section-head"><div><span class="eyebrow">Right now</span><h2>Exclusive offers</h2></div><a class="btn btn-dark" href="offers.html">All offers <span data-icon="arrow"></span></a></div>
+        <div class="offer-grid" id="offers-grid"></div>
+      </div>
+    </section>
     <section class="section">
       <div class="container">
-        <div class="section-head reveal">
-          <span class="eyebrow">The edit</span>
-          <h2>Style that speaks quietly.</h2>
-        </div>
-        <div class="gallery reveal">
-          <figure><img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80" alt="Editorial fashion portrait" loading="lazy"><figcaption>Womenswear</figcaption></figure>
-          <figure><img src="https://images.unsplash.com/photo-1492707892479-7bc8d5a4ee93?auto=format&fit=crop&w=800&q=80" alt="Man in a structured jacket" loading="lazy"><figcaption>Menswear</figcaption></figure>
-          <figure><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80" alt="Clothing rail with neutral garments" loading="lazy"><figcaption>Essentials</figcaption></figure>
-          <figure><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80" alt="Shopper carrying bags" loading="lazy"><figcaption>New In</figcaption></figure>
-          <figure><img src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=800&q=80" alt="Folded knitwear" loading="lazy"><figcaption>Knitwear</figcaption></figure>
+        <div class="cta-band cta-band--red grain reveal">
+          <img class="cta-band__deco" src="assets/brand/emblem.png" alt="" width="122" height="122">
+          <div class="stars" aria-hidden="true"><span data-icon="star"></span><span data-icon="star"></span><span data-icon="star"></span><span data-icon="star"></span><span data-icon="star"></span></div>
+          <h2>How was your visit?</h2>
+          <p style="max-width:46ch">Tell us in 10 seconds — it goes straight to the team. Totally optional, and it never affects your stamps.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-light" href="review.html">Rate the store</a>
+          <a class="btn btn-ghost-light btn" data-biz-link="review" data-hide-empty hidden href="#" target="_blank" rel="noopener">Review on Google</a></div>
         </div>
       </div>
     </section>
-
-    <!-- CTA -->
-    <section class="cta-band">
-      <div class="cta-band__bg" style="background-image:url('https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1800&q=70')"></div>
-      <div class="container reveal">
-        <span class="eyebrow" style="color:#a5a5a5">Membership is free</span>
-        <h2>Your first stamp is one purchase away.</h2>
-        <p>Join the BONFREE-HUB Loyalty Club today and start earning on your very next visit.</p>
-        <div class="hero__actions">
-          <a href="register.html" class="btn btn-light">Join Now</a>
-          <a href="login.html" class="btn btn-ghost-light">Member Login</a>
+    <section class="section section--cream">
+      <div class="container split">
+        <div class="photo-stack reveal"><figure><img src="assets/images/store.jpg" alt="Inside a clothing store with rails and shelves of folded clothes" loading="lazy" width="1400" height="900"></figure><figure><img src="assets/images/store-rack.jpg" alt="Clothing rail with shirts and dresses" loading="lazy" width="900" height="900"></figure></div>
+        <div class="reveal"><span class="eyebrow">About BONFREE</span><h2 data-content="about.title">Made for the streets we grew up on.</h2>
+          <p class="lead" data-content="about.body">BONFREE is a neighbourhood streetwear store. We pick oversized fits, bold graphics and everyday staples that feel as good as they look — and we reward the people who keep coming back.</p>
+          <a class="btn btn-outline" href="about.html">Our story</a></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container split">
+        <div class="visit-card reveal">
+          <div class="visit-card__map"><svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="400" height="220" fill="#F3EADB"/>
+              <g stroke="#E2D2B9" stroke-width="14" fill="none" stroke-linecap="round"><path d="M-10 60 L410 90"/><path d="M-10 170 Q200 120 410 190"/><path d="M120 -10 L150 230"/><path d="M300 -10 Q260 110 290 230"/></g>
+              <g stroke="#fff" stroke-width="2" stroke-dasharray="8 8" fill="none"><path d="M-10 60 L410 90"/><path d="M-10 170 Q200 120 410 190"/><path d="M120 -10 L150 230"/><path d="M300 -10 Q260 110 290 230"/></g>
+              <g fill="#CFE5C2"><rect x="20" y="95" width="80" height="50" rx="10"/><rect x="180" y="10" width="90" height="55" rx="12"/></g>
+              <g fill="#E9DCCB"><rect x="170" y="100" width="70" height="40" rx="6"/><rect x="320" y="110" width="60" height="45" rx="6"/><rect x="20" y="185" width="80" height="30" rx="6"/></g>
+              <circle cx="200" cy="100" r="60" fill="none" stroke="#AC744B" stroke-opacity=".35" stroke-width="2"/><circle cx="200" cy="100" r="95" fill="none" stroke="#AC744B" stroke-opacity=".2" stroke-width="2"/>
+            </svg><span class="visit-card__pin"><img src="assets/brand/emblem.png" alt="" width="30" height="30"></span></div>
+          <div class="visit-card__body">
+            <h3 style="margin:0">Visit the store</h3>
+            <ul class="info-list">
+              <li><span class="ic"><span data-icon="pin"></span></span><div><small>Address</small><span data-biz="address">Store address</span></div></li>
+              <li><span class="ic"><span data-icon="clock"></span></span><div><small>Opening hours</small><span data-biz="hours">Mon – Sat · 10:00 – 20:00</span></div></li>
+              <li><span class="ic"><span data-icon="phone"></span></span><div><small>Call</small><a data-biz-link="phone" data-hide-empty href="#"><span data-biz="phone"></span></a></div></li>
+            </ul>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+              <a class="btn btn-primary" data-biz-link="maps" href="#" target="_blank" rel="noopener" data-hide-empty hidden><span data-icon="pin"></span>Get directions</a>
+              <a class="btn btn-outline" data-biz-link="whatsapp" href="#" target="_blank" rel="noopener" data-hide-empty hidden><span data-icon="whatsapp"></span>WhatsApp</a>
+            </div>
+          </div>
+        </div>
+        <div class="insta reveal">
+          <div><span class="eyebrow">Instagram</span><div class="insta__handle" data-ig-handle>@bonfree</div>
+          <p class="muted">New drops, fit pics and store news first. Tag us in your fits.</p>
+          <a class="btn btn-dark" data-biz-link="instagram" href="#" target="_blank" rel="noopener"><span data-icon="instagram"></span>Follow on Instagram</a></div>
+          <div class="insta__grid"><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/tee-skeleton.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/street-squat.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/hoodie-grey.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/tee-pink.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/street-yellow.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a><a data-biz-link="instagram" href="#" target="_blank" rel="noopener" aria-label="Open BONFREE on Instagram"><img src="assets/images/graffiti.jpg" alt="" loading="lazy" decoding="async" width="300" height="300"></a></div>
         </div>
       </div>
     </section>
   </main>
-
   <footer id="site-footer"></footer>
 </body>
 </html>

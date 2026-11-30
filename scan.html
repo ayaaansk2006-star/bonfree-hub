@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Welcome to BONFREE</title>
+  <meta name="description" content="Welcome to BONFREE. Open your digital stamp card, check your rewards or review the store.">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://bonfree-hub.vercel.app/scan.html">
+  <meta name="theme-color" content="#FBF7F0">
+  <meta name="color-scheme" content="light">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BONFREE">
+  <meta property="og:title" content="Welcome to BONFREE">
+  <meta property="og:description" content="Welcome to BONFREE. Open your digital stamp card, check your rewards or review the store.">
+  <meta property="og:url" content="https://bonfree-hub.vercel.app/scan.html">
+  <meta property="og:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Welcome to BONFREE">
+  <meta name="twitter:description" content="Welcome to BONFREE. Open your digital stamp card, check your rewards or review the store.">
+  <meta name="twitter:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BONFREE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://iqqbozjurbgqcitaouyt.supabase.co" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/card.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/card-core.js"></script>
+  <script defer src="js/scan-page.js"></script>
+  <script defer src="js/pwa.js"></script>
+</head>
+<body data-page="scan">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main" class="scan-page">
+    <div class="container--narrow">
+      <div class="scan-hero"><img src="assets/brand/logo.png" alt="BONFREE — The Bornfree Hub" width="421" height="267"><h1>Hey, welcome in.</h1><p class="muted">What would you like to do?</p></div>
+      <div id="welcome" hidden style="margin-bottom:16px"></div>
+      <div class="quick-actions">
+        <a class="quick-action" href="card.html?src=qr" style="--i:0"><span class="quick-action__ic" style="--c:var(--red)"><span data-icon="card"></span></span><span><strong>My stamp card</strong><small>Open or create it with your number</small></span><span data-icon="arrow"></span></a>
+        <a class="quick-action" href="rewards.html" style="--i:1"><span class="quick-action__ic" style="--c:var(--orange)"><span data-icon="gift"></span></span><span><strong>My rewards</strong><small>Vouchers ready to redeem</small></span><span data-icon="arrow"></span></a>
+        <a class="quick-action" href="review.html?src=qr" style="--i:2"><span class="quick-action__ic" style="--c:var(--magenta)"><span data-icon="starO"></span></span><span><strong>Review the store</strong><small>10 seconds, totally optional</small></span><span data-icon="arrow"></span></a>
+        <a class="quick-action" href="offers.html" style="--i:3"><span class="quick-action__ic" style="--c:var(--teal)"><span data-icon="percent"></span></span><span><strong>Today's offers</strong><small>Deals &amp; bonus-stamp days</small></span><span data-icon="arrow"></span></a>
+        <a class="quick-action" href="drops.html" style="--i:4"><span class="quick-action__ic" style="--c:var(--leaf)"><span data-icon="fire"></span></span><span><strong>Latest drops</strong><small>What just landed in store</small></span><span data-icon="arrow"></span></a>
+      </div>
+      <p class="small muted text-center" style="margin:24px 0 40px">Scanning this code never adds stamps — staff add them after your purchase.</p>
+    </div>
+  </main>
+</body>
+</html>

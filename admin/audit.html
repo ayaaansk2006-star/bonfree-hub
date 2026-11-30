@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audit Log — BONFREE Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#B12E2A">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/bf.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/card-core.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/audit.js"></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div class="page-actions"><p class="muted">Every sensitive action — stamps, reversals, redemptions, device approvals, staff and settings changes — is recorded here and cannot be edited.</p></div>
+    <section class="a-card"><div id="audit-table"></div></section>
+  </div>
+</body>
+</html>

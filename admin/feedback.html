@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Feedback — BONFREE Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#B12E2A">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/bf.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/card-core.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/feedback.js"></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div class="page-actions"><p class="muted">Anonymous ratings from the Review page. Reviews are voluntary and never linked to stamps or rewards; every customer is offered the Google review link regardless of rating.</p></div>
+    <div class="stat-grid" id="fb-stats"></div>
+    <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">All feedback</h2><p class="a-card__sub">Mark items reviewed once the team has read them.</p></div></div><div id="feedback-table"></div></section>
+  </div>
+</body>
+</html>

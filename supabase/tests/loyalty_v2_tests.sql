@@ -161,7 +161,18 @@ begin
   if (r -> 0)::text like '%' || current_setting('test.code') || '%' then raise exception 'FAIL: link code exposed to staff lookup'; end if;
   if (public.lookup_customer('3210') -> 0 ->> 'id')::uuid <> v_id then raise exception 'FAIL: last-4 search'; end if;
   if (public.lookup_customer('+919876543210') -> 0 ->> 'id')::uuid <> v_id then raise exception 'FAIL: full number search'; end if;
-  raise notice 'PASS: staff find the card by QR, full number or last 4 digits';
+  if (select count(*) from public.admin_customers where id = v_id) <> 1 then raise exception 'FAIL: staff cannot read admin_customers'; end if;
+  begin
+    perform token_hash from public.customer_devices limit 1;
+    raise exception 'FAIL: staff can read device token hashes';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform link_code from public.customer_devices limit 1;
+    raise exception 'FAIL: staff can read link codes';
+  exception when insufficient_privilege then null;
+  end;
+  raise notice 'PASS: staff find the card by QR, full number or last 4 digits; device secrets stay hidden';
 end $$;
 
 do $$
@@ -284,6 +295,9 @@ begin
   if (select reviewed_by from public.feedback where comment = 'Music too loud') <> '00000000-0000-4000-8000-0000000000a1' then
     raise exception 'FAIL: reviewed_by not set';
   end if;
+  update public.app_settings set google_review_url = 'https://g.page/r/example-store/review',
+         maps_url = 'https://maps.google.com/?q=BONFREE', instagram_url = 'https://www.instagram.com/bonfree.hub',
+         whatsapp_number = '+919820000000', tagline = 'Streetwear. Rewarded.' where id = 1;
   insert into public.catalog_items (kind, title) values ('collection', 'V2 Admin collection');
   insert into public.site_content (key, value) values ('v2-test', '{"a":1}');
   raise notice 'PASS: admin overview, all reports & exports, feedback review and content management work';

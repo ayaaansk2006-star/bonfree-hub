@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BONFREE-HUB — Redemptions (admin/redemptions.html)
+   BONFREE — Redemptions (admin/redemptions.html)
    Staff verify a voucher in store and complete it. complete_redemption()
    locks the voucher row so it can never be redeemed twice.
    ========================================================================== */
@@ -34,13 +34,13 @@
     var usable = v.effective_status === "unlocked" || v.effective_status === "redemption_requested";
     box.innerHTML =
       '<div class="a-card" style="margin-top:var(--space-4)"><div class="a-card__head"><div><h3 style="margin:0">' + esc(v.reward_title) + '</h3><p class="a-card__sub"><span class="voucher-code">' + esc(v.voucher_code) + "</span></p></div>" + A.badge(v.effective_status) + "</div>" +
-      '<dl class="kv"><dt>Customer</dt><dd>' + esc(v.customer_name) + " · " + esc(v.membership_id) + (v.customer_phone ? " · " + esc(v.customer_phone) : "") + "</dd>" +
+      '<dl class="kv"><dt>Customer</dt><dd>' + esc(A.who(v, true)) + " · " + esc(v.membership_id) + (v.customer_phone ? " · " + esc(v.customer_phone) : "") + "</dd>" +
       "<dt>Issued</dt><dd>" + A.date(v.unlocked_at, true) + "</dd><dt>Expires</dt><dd>" + A.date(v.expires_at, true) + "</dd>" +
       (v.redeemed_at ? "<dt>Redeemed</dt><dd>" + A.date(v.redeemed_at, true) + " by " + esc(v.redeemed_by_name || "—") + "</dd>" : "") + "</dl>" +
       (usable ? '<button type="button" class="btn btn-primary" style="margin-top:var(--space-4)" id="voucher-redeem">Complete redemption</button>' : "") + "</div>";
     var b = document.getElementById("voucher-redeem");
     if (b) b.addEventListener("click", async function () {
-      if (await complete(v.id, v.voucher_code, v.customer_name)) box.innerHTML = "";
+      if (await complete(v.id, v.voucher_code, A.who(v))) box.innerHTML = "";
     });
   }
 
@@ -67,7 +67,7 @@
       emptyText: "No pending requests. Customers' redemption requests appear here.",
       columns: [
         { key: "requested_at", label: "Requested", sortable: true, render: function (r) { return '<span class="nowrap">' + A.date(r.requested_at, true) + "</span>"; } },
-        { key: "customer_name", label: "Customer", render: function (r) { return '<span class="cell-main">' + esc(r.customer_name) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
+        { key: "customer_name", label: "Customer", render: function (r) { return '<span class="cell-main">' + esc(A.who(r)) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
         { key: "reward_title", label: "Reward" },
         { key: "voucher_code", label: "Voucher", render: function (r) { return '<span class="voucher-code">' + esc(r.voucher_code) + "</span>"; } },
         { key: "expires_at", label: "Expires", render: function (r) { return A.date(r.expires_at); } },
@@ -87,7 +87,7 @@
       var c = e.target.closest("[data-complete]"), r = e.target.closest("[data-reject]");
       if (!c && !r) return;
       var row = pendingTable.rows[Number(e.target.closest("tr").dataset.i)];
-      if (c) return complete(row.id, row.voucher_code, row.customer_name);
+      if (c) return complete(row.id, row.voucher_code, A.who(row));
       var res = await A.confirm({ title: "Decline request", message: "The voucher goes back to “unlocked” so the customer can use it later.", confirmLabel: "Decline", input: { label: "Reason (optional)", required: false } });
       if (!res) return;
       try { await A.rpc("reject_redemption_request", { p_customer_reward_id: row.id, p_reason: res.value || null }); BF.toast("Request declined.", "success"); reloadAll(); }
@@ -99,7 +99,7 @@
       searchPlaceholder: "Search voucher, customer or reward",
       columns: [
         { key: "redeemed_at", label: "Redeemed", sortable: true, render: function (r) { return '<span class="nowrap">' + A.date(r.redeemed_at, true) + "</span>"; } },
-        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(r.customer_name) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
+        { key: "customer_name", label: "Customer", sortable: true, render: function (r) { return '<span class="cell-main">' + esc(A.who(r)) + '</span><span class="cell-sub">' + esc(r.membership_id) + "</span>"; } },
         { key: "reward_title", label: "Reward", sortable: true },
         { key: "voucher_code", label: "Voucher", render: function (r) { return '<span class="voucher-code">' + esc(r.voucher_code) + "</span>"; } },
         { key: "redeemed_by_name", label: "Staff", sortable: true, render: function (r) { return esc(r.redeemed_by_name || "—"); } }

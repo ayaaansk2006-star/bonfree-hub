@@ -1,124 +1,77 @@
-# BONFREE-HUB — Go-live guide
+# BONFREE v2 — Go-live guide
 
-Follow these steps in order. Total time: about 30–45 minutes.
-You need: a free [Supabase](https://supabase.com) account and a free [Vercel](https://vercel.com) account.
+You already have the Supabase project (`iqqbozjurbgqcitaouyt`, Mumbai) and the Vercel project `bonfree-hub`.
+v2 is on the git branch **`dev/v2-streetwear-loyalty`**. `main` holds the previous site.
 
 ---
 
-## 1. Create the Supabase project (5 min)
+## 1. Upgrade the database (5 min)
 
-1. Supabase Dashboard → **New project**. Pick a region close to your store. Save the database password somewhere safe (you won't need it in the website).
-2. Wait until the project finishes setting up.
+1. **Back up first:** Supabase → Database → Backups (or `npx supabase db dump`).
+2. Supabase → SQL Editor → New query → paste **all of `supabase/schema.sql`** → Run.
+   It is idempotent and upgrades in place: existing customers, cards, stamps, purchases and vouchers are kept;
+   phone numbers are converted to `+91…`; every card gets a QR token.
+3. New query → paste `supabase/seed.sql` → Run (adds website texts and starter drops/collections only if empty).
+4. Verify: run `supabase/tests/loyalty_v2_tests.sql` and `supabase/tests/security_tests.sql`.
+   Each must end with `✅ … PASSED`. Both roll back — no test data is left.
+5. Storage: the schema creates a public bucket **`media`** for image uploads. If the notice says it was skipped,
+   create it manually (Storage → New bucket → `media`, public, 3 MB, image types).
 
-## 2. Create the database (5 min)
+> Re-running `schema.sql` later is always safe.
 
-1. Supabase → **SQL Editor** → **New query**.
-2. Open `supabase/schema.sql`, copy **everything**, paste, click **Run**. It should finish with "Success".
-3. New query → paste `supabase/seed.sql` → **Run**. This creates the default *Signature Club* programme (10 stamps, £20 minimum, 30-minute cooldown) and three rewards. You can change all of this later in the admin panel.
-4. **Verify security (recommended):** new query → paste `supabase/tests/security_tests.sql` → **Run**.
-   Open the **Messages / Notices** output. You should see ~30 lines starting with `PASS:` and finally
-   `✅ ALL TESTS PASSED`. The script rolls back, so it leaves no test data. If any line says `FAIL:`, stop and fix it before going live.
+## 2. Auth settings (staff only)
 
-## 3. Configure authentication (5 min)
+Customers no longer have accounts. In Supabase → Authentication:
+- **Disable new user sign-ups** (Sign In / Providers → "Allow new users to sign up" = off). Staff are added by you (step 4).
+- URL Configuration → Redirect URLs: add `https://<your-domain>/admin/reset-password.html*`.
+- Connect SMTP (Emails → SMTP) so staff password-reset emails arrive. `mailer_autoconfirm` can then be turned off.
 
-Supabase → **Authentication**:
+## 3. Deploy
 
-- **Sign In / Providers → Email**: enabled. Keep **Confirm email** ON (recommended).
-- **URL Configuration**:
-  - *Site URL*: your website address, e.g. `https://bonfree-hub.com`
-  - *Redirect URLs*: add
-    `https://bonfree-hub.com/login.html*`
-    `https://bonfree-hub.com/reset-password.html*`
-    (and your `https://<project>.vercel.app/...` equivalents while testing)
-- **Policies / Passwords** (if available on your plan): minimum length 8.
-- **Emails → SMTP** (before launch): connect your own email sender (e.g. Resend, Postmark, Brevo). Supabase's built-in sender is rate-limited and meant only for testing.
-
-## 4. Connect the website to Supabase (2 min)
-
-Supabase → **Project Settings → API**. Copy:
-- **Project URL**
-- **anon / public** key (NOT the `service_role` key — never put that anywhere in the website)
-
-Open `js/config.js` and replace:
-
-```js
-SUPABASE_URL: "https://YOUR_PROJECT_REF.supabase.co",
-SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY",
+Preview first (does not touch the live site):
+```bash
+npx vercel@latest deploy            # preview URL
+npx vercel@latest deploy --prod     # when happy
 ```
+Do the database upgrade (step 1) **before** the production deploy — the new site needs the v2 functions.
+(The old site keeps working on the upgraded database.)
 
-The demo banner disappears and real accounts start working.
+## 4. Admin, staff, store details
 
-## 5. Deploy to Vercel (5 min)
+- Your admin account still works: `/admin/login.html`.
+- Add staff: Supabase → Authentication → Users → **Add user** (email + password) → Admin → **Staff Management** → Add → choose permissions.
+  Typical till staff: *Scan QR & award stamps*, *Process reward redemptions*, *View customers*. They land on the **Staff desk** (`/staff/`).
+- Admin → **Settings**: store name, address, hours, phone, **Google review link**, **Google Maps link**, **Instagram**, **WhatsApp**, latitude/longitude.
+- Admin → **Stamp Card Rules**: 10 slots, minimum spend (seed: ₹1,000), stamps per purchase / per amount, cooldown.
+- Admin → **Rewards**: milestones (seed: 5 stamps = 10 % voucher, 10 stamps = 15 % off), expiry, conditions.
+- Admin → **Website Content**: hero texts, about, announcement bar, drops & collections, photo upload.
+- Admin → **Store QR Codes**: set the base URL to your real domain → download PNGs / print A4 posters for counter, entrance, bags, receipts.
 
-1. Put this folder in a GitHub repository (or use `npx vercel` from the folder).
-2. Vercel → **Add New → Project** → import the repository.
-   Framework preset: **Other**. Build command: *none*. Output directory: `./` (root).
-3. Deploy. `vercel.json` adds the security headers (CSP, HSTS, no framing, camera allowed only on this site).
+## 5. Launch checklist
 
-## 6. Create your admin account (2 min)
-
-1. On the live website, click **Join Now** and register with the email you'll use as owner. Confirm the email.
-2. Supabase → SQL Editor → run:
-
-```sql
-select public.promote_to_admin('your-email@example.com');
-```
-
-3. Go to `https://your-site/admin/login.html` and sign in. 🎉
-
-> There are **no hard-coded admin passwords** anywhere. `promote_to_admin` can only be run from the SQL editor.
-
-## 7. Add staff (per person, 1 min)
-
-1. The staff member registers on the website (or you add them in Supabase → Authentication → Users → **Add user**).
-2. Admin panel → **Staff Management → Add staff member** → enter their email, role and permissions.
-
-| Permission | Lets them… |
-|---|---|
-| Scan QR & award stamps | Use the scanner, record purchases |
-| Process reward redemptions | Complete vouchers in store |
-| View customers | Search members, view history |
-| Edit / deactivate customers | Change member details |
-| Manage loyalty programmes / rewards / campaigns / surveys | Configure those areas |
-| View analytics & reports | Overview stats, analytics, CSV reports |
-
-A typical till worker needs only the first three.
-
-## 8. Connect your domain (10 min)
-
-1. Vercel → Project → **Settings → Domains** → add `bonfree-hub.com` and `www.bonfree-hub.com`.
-2. At your domain registrar, create the DNS records Vercel shows (usually an `A` record to `76.76.21.21` and a `CNAME` for `www` to `cname.vercel-dns.com`).
-3. Wait for HTTPS to be issued (minutes, sometimes up to an hour).
-4. Update Supabase **Site URL** and **Redirect URLs** (step 3) to the final domain.
-
-## 9. Before you announce it — launch checklist
-
-- [ ] `security_tests.sql` shows ✅ ALL TESTS PASSED
-- [ ] Store details set in **Admin → Settings** (currency, time zone, address, email, phone)
-- [ ] Programme rules and rewards reviewed in the admin panel
-- [ ] Custom SMTP connected; sign-up confirmation and password-reset emails arrive
-- [ ] Register a test customer on a phone → QR shows on "My Card"
-- [ ] Staff phone: open `/admin/scanner.html` over **https**, allow the camera, scan the test QR, award stamps with a receipt number
-- [ ] Try the same receipt number again → it must be refused
-- [ ] Customer dashboard updates; at 5 stamps a voucher appears; redeem it at the till
-- [ ] Privacy Policy & Terms reviewed by someone qualified for your country
-- [ ] Replace stock photos with your own (optional)
-- [ ] Supabase → **Database → Backups**: confirm backups are enabled on your plan
+- [ ] Both SQL test files pass in Supabase
+- [ ] Settings filled in (Google review link, Instagram, address)
+- [ ] Rules + rewards reviewed
+- [ ] On a phone: scan the printed counter QR → enter number → card created
+- [ ] Staff phone over **https**: `/staff/` → Scan the customer QR → receipt + amount → stamp appears on the customer phone within ~15 s
+- [ ] Same receipt again → refused
+- [ ] Second phone with the same number → 6-digit code → approve on Staff desk → card opens
+- [ ] 5th stamp → reward unlocks → Redeem on Staff desk
+- [ ] Review page → rating saved → Admin → Customer Feedback
+- [ ] Add to home screen on Android & iPhone
+- [ ] Privacy policy & terms reviewed for your business
 
 ## Everyday use
 
-- **At the till:** Admin → QR Scanner → Start camera → scan → type receipt number + amount → Award.
-  No camera? Use *Manual lookup* with the customer's phone, email or membership ID.
-- **Redemptions:** customer taps *Redeem in store*, shows the voucher code → Admin → Redemptions → Complete.
-- **Birthday rewards:** once a month, Admin → Rewards → *Issue birthday rewards* (safe to click more than once).
-- **Mistakes:** Admin → Stamp Transactions → *Reverse* (admins only, with a reason; it's logged).
+- **Till:** `/staff/` → Scan customer QR (or type their number / last 4 digits) → receipt number + amount → **Verify & award**. Redeem rewards on the same screen.
+- **New phone / lost phone:** search the number → "New phone waiting" → type the code from the customer's screen (tick "sign out other phones" for a lost phone).
+- **Mistakes:** Admin → Transactions → Reverse (admins, with reason, logged).
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Camera doesn't start | The page must be on `https://`. Allow camera permission in the browser. Use Manual lookup meanwhile. |
-| "The database tables have not been created yet" | Run `schema.sql` (step 2). |
-| Admin login says "does not have staff access" | Run `promote_to_admin` (step 6) or grant access in Staff Management. |
-| Confirmation email link goes to the wrong site | Fix Site URL / Redirect URLs (step 3). |
-| Customers don't receive emails | Configure custom SMTP (step 3). |
+| Card page says "service offline" or functions not found | Run `schema.sql` (step 1). |
+| Camera won't start on Staff desk | Must be https; allow camera permission; use search meanwhile. |
+| "Too many attempts" | Rate limit window (10–60 min). Normal shoppers never hit it. |
+| Customer changed number | Admin → Customers → Edit → new number (old phones stay trusted for that card). |

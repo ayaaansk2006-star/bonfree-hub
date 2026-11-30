@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Latest Streetwear Drops & Collections — BONFREE</title>
+  <meta name="description" content="New streetwear drops at BONFREE: oversized T-shirts, hoodies, cargos and jackets. Browse online, try them on in store.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://bonfree-hub.vercel.app/drops.html">
+  <meta name="theme-color" content="#FBF7F0">
+  <meta name="color-scheme" content="light">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BONFREE">
+  <meta property="og:title" content="Latest Streetwear Drops & Collections — BONFREE">
+  <meta property="og:description" content="New streetwear drops at BONFREE: oversized T-shirts, hoodies, cargos and jackets. Browse online, try them on in store.">
+  <meta property="og:url" content="https://bonfree-hub.vercel.app/drops.html">
+  <meta property="og:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Latest Streetwear Drops & Collections — BONFREE">
+  <meta name="twitter:description" content="New streetwear drops at BONFREE: oversized T-shirts, hoodies, cargos and jackets. Browse online, try them on in store.">
+  <meta name="twitter:image" content="https://bonfree-hub.vercel.app/assets/brand/og-image.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BONFREE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="assets/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://iqqbozjurbgqcitaouyt.supabase.co" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/card.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/card-core.js"></script>
+  <script defer src="js/content.js"></script>
+  <script defer src="js/drops-page.js"></script>
+  <script defer src="js/pwa.js"></script>
+</head>
+<body data-page="drops">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+  <main id="main">
+    <section class="page-hero"><div class="container"><span class="marker">fresh off the rail</span><h1>Latest <span class="red">drops</span></h1>
+      <p class="lead">What just landed in store. Browse here, try it on at BONFREE — and collect stamps when you buy.</p></div></section>
+  <div class="marquee marquee--red" aria-hidden="true"><div class="marquee__track"><span>Oversized</span><span>Heavyweight</span><span>Boxy fits</span><span>Cargos</span><span>Hoodies</span><span>Graphic tees</span><span>Oversized</span><span>Heavyweight</span><span>Boxy fits</span><span>Cargos</span><span>Hoodies</span><span>Graphic tees</span></div></div>
+    <section class="section" id="drops"><div class="container">
+      <div class="chips" id="drop-chips" role="group" aria-label="Filter by category"></div>
+      <div class="rail" id="drops-grid" style="grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));overflow:visible;margin:0;padding:6px 0 18px"><div class="skeleton" style="height:420px"></div><div class="skeleton" style="height:420px"></div></div>
+    </div></section>
+    <section class="section section--cream" id="collections"><div class="container">
+      <div class="section-head"><div><span class="eyebrow">Collections</span><h2>Streetwear collections</h2></div><p>Tap a collection to filter the drops above.</p></div>
+      <div class="collections" id="collections-grid"></div></div></section>
+    <section class="section"><div class="container"><div class="cta-band cta-band--sun reveal"><h2>See it. Try it. Stamp it.</h2><p>Every qualifying in-store purchase adds stamps to your card.</p><a class="btn btn-dark" href="card.html"><span data-icon="card"></span>Open my card</a></div></div></section>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

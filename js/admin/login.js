@@ -6,14 +6,21 @@
 (function (BF) {
   "use strict";
 
-  function safeNext() {
+  // Only local admin pages or the staff desk (prevents open redirects).
+  function safeNext(access) {
     var n = new URLSearchParams(location.search).get("next");
-    return n && /^[a-z0-9-]+\.html$/i.test(n) ? n : "dashboard.html";
+    if (n === "staff") return "../staff/";
+    if (n && /^[a-z0-9-]+\.html$/i.test(n)) return n;
+    var p = (access && access.permissions) || [];
+    var tillOnly = access && access.role !== "admin" && p.indexOf("view_reports") === -1 &&
+      (p.indexOf("award_stamps") > -1 || p.indexOf("process_redemptions") > -1);
+    return tillOnly ? "../staff/" : "dashboard.html";
   }
 
+  var lastAccess = null;
   async function hasStaffAccess() {
     var res = await BF.sb.rpc("my_access");
-    var a = res.data || {};
+    var a = lastAccess = res.data || {};
     return !res.error && (a.role === "admin" || a.role === "staff") && a.is_active && a.staff_active;
   }
 
@@ -22,13 +29,16 @@
     if (!form) return;
     var f = form.elements;
 
+    if (new URLSearchParams(location.search).get("reset")) {
+      BF.form.showStatus(form, "success", "<div>Password updated. Sign in with your new password.</div>");
+    }
     if (new URLSearchParams(location.search).get("denied")) {
-      BF.form.showStatus(form, "error", "<div>This account does not have staff access. Customers should use the <a href='../login.html'><strong>member login</strong></a>.</div>");
+      BF.form.showStatus(form, "error", "<div>This account does not have staff access. Customers don't need to sign in — they <a href='../card.html'><strong>open their card with their mobile number</strong></a>.</div>");
     }
     if (!BF.sb) {
       BF.form.showStatus(form, "warning", "<div><strong>Backend not connected.</strong> Add your Supabase credentials to <code>js/config.js</code> — see SETUP.md.</div>");
     } else if (await BF.getSession() && await hasStaffAccess()) {
-      location.replace(safeNext());
+      location.replace(safeNext(lastAccess));
       return;
     }
 
@@ -52,7 +62,7 @@
           await BF.sb.auth.signOut();
           throw new Error("This account does not have staff access.");
         }
-        location.href = safeNext();
+        location.href = safeNext(lastAccess);
       } catch (err) {
         BF.form.showStatus(form, "error", "<div>" + BF.esc(BF.friendlyError(err)) + "</div>");
         f.password.value = "";

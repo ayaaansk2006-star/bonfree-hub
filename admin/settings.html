@@ -3,23 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Settings — BONFREE-HUB Admin</title>
+  <title>Settings — BONFREE Admin</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#B12E2A">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/auth.css">
-  <link rel="stylesheet" href="../css/customer.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/bf.css">
   <link rel="stylesheet" href="../css/admin.css">
-  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
   <script defer src="../js/config.js"></script>
   <script defer src="../js/supabase.js"></script>
   <script defer src="../js/layout.js"></script>
   <script defer src="../js/main.js"></script>
   <script defer src="../js/auth.js"></script>
+  <script defer src="../js/card-core.js"></script>
   <script defer src="../js/admin.js"></script>
   <script defer src="../js/admin/settings.js"></script>
 </head>
@@ -38,6 +37,14 @@
             <div class="field"><label for="s-email">Contact email</label><input id="s-email" name="contact_email" type="email" maxlength="254"><p class="field__error"></p></div>
             <div class="field"><label for="s-phone">Contact phone</label><input id="s-phone" name="contact_phone" maxlength="30"></div>
             <div class="field"><label for="s-hours">Opening hours</label><input id="s-hours" name="opening_hours" maxlength="120"></div>
+            <div class="field field--full"><label for="s-tagline">Tagline (footer)</label><input id="s-tagline" name="tagline" maxlength="120" placeholder="Streetwear. Rewarded."></div>
+            <div class="field field--full"><label for="s-review">Google review link</label><input id="s-review" name="google_review_url" type="url" maxlength="400" placeholder="https://g.page/r/…/review"><p class="field__hint">Google Business Profile → Ask for reviews → copy link. Shown to every customer, whatever their rating.</p><p class="field__error"></p></div>
+            <div class="field field--full"><label for="s-maps">Google Maps link</label><input id="s-maps" name="maps_url" type="url" maxlength="600" placeholder="https://maps.app.goo.gl/…"><p class="field__error"></p></div>
+            <div class="field"><label for="s-ig">Instagram profile</label><input id="s-ig" name="instagram_url" type="url" maxlength="300" placeholder="https://www.instagram.com/yourhandle"><p class="field__error"></p></div>
+            <div class="field"><label for="s-wa">WhatsApp number</label><input id="s-wa" name="whatsapp_number" maxlength="16" placeholder="+919876543210"><p class="field__error"></p></div>
+            <div class="field"><label for="s-lat">Latitude (for Google search)</label><input id="s-lat" name="latitude" inputmode="decimal" placeholder="19.0596"><p class="field__error"></p></div>
+            <div class="field"><label for="s-lng">Longitude</label><input id="s-lng" name="longitude" inputmode="decimal" placeholder="72.8295"><p class="field__error"></p></div>
+            <div class="field"><label for="s-cc">Default country code for mobile numbers</label><input id="s-cc" name="phone_country_code" maxlength="4" inputmode="numeric" placeholder="91"><p class="field__hint">Customers type 10-digit numbers; this code is added automatically.</p><p class="field__error"></p></div>
             <div class="field field--full"><label for="s-addr">Address</label><input id="s-addr" name="address" maxlength="200"></div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm">Save settings</button>

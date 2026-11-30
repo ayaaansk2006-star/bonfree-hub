@@ -1,16 +1,9 @@
 /* ==========================================================================
-   BONFREE-HUB — Shared layout (header + footer)
+   BONFREE — Public site layout
    --------------------------------------------------------------------------
-   Every public page contains two empty placeholders:
-       <header id="site-header"></header>
-       <footer id="site-footer"></footer>
-   This file fills them, so the navigation is edited in ONE place only.
-
-   <body> attributes used:
-       data-page="home|about|loyalty|how|contact|dashboard|legal"
-           → highlights the current nav link
-       data-header="transparent"
-           → header starts transparent over a dark hero image
+   Fills <header id="site-header">, <footer id="site-footer"> and adds the
+   mobile bottom navigation (Home · Drops · CARD · Offers · Review).
+   <body data-page="home|drops|card|rewards|offers|review|about|contact|scan|legal">
    ========================================================================== */
 
 window.BF = window.BF || {};
@@ -18,7 +11,6 @@ window.BF = window.BF || {};
 (function (BF) {
   "use strict";
 
-  /* Small inline SVG icon set (stroke icons, inherit currentColor) */
   BF.icons = {
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     back: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
@@ -44,45 +36,92 @@ window.BF = window.BF || {};
     tiktok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>',
     whatsapp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.5 2.9 6.5 6.5 6.5l1-1.6-2-1-1 .8c-1-.4-2.3-1.7-2.7-2.7l.8-1-1-2z"/></svg>'
   };
+  BF.icons.home = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>';
+  BF.icons.fire = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.4 0 7-2.9 7-6.6 0-4.3-3.4-6.6-4.3-10.4-1.9 1.4-3 3.4-3.1 5.6C10.4 9.4 9.6 8 9.4 6.6 6.8 8.6 5 11.4 5 15.4 5 19.1 7.6 22 12 22z"/></svg>';
+  BF.icons.card = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="7.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="16.5" cy="12" r="1.7"/></svg>';
+  BF.icons.percent = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg>';
+  BF.icons.starO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>';
+  BF.icons.scan = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>';
+  BF.icons.download = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>';
+  BF.icons.refresh = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>';
+  BF.icons.external = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>';
+  BF.icons.google = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.4 3-4.1 5.6-4.1z"/></svg>';
+
+  var LOGO = '<img src="assets/brand/logo.png" alt="BONFREE — The Bornfree Hub" width="421" height="267" decoding="async">';
 
   var NAV = [
-    { key: "home",    label: "Home",          href: "index.html" },
-    { key: "about",   label: "About Us",      href: "about.html" },
-    { key: "loyalty", label: "Loyalty Club",  href: "loyalty.html" },
-    { key: "how",     label: "How It Works",  href: "loyalty.html#how-it-works" },
-    { key: "contact", label: "Contact",       href: "contact.html" }
+    { key: "drops",   label: "Drops",       href: "drops.html" },
+    { key: "collections", label: "Collections", href: "drops.html#collections" },
+    { key: "offers",  label: "Offers",      href: "offers.html" },
+    { key: "rewards", label: "Rewards",     href: "rewards.html" },
+    { key: "review",  label: "Review",      href: "review.html" },
+    { key: "about",   label: "About",       href: "about.html" },
+    { key: "contact", label: "Visit",       href: "contact.html" }
+  ];
+
+  var BOTTOM = [
+    { key: "home",   label: "Home",   href: "index.html",  icon: "home" },
+    { key: "drops",  label: "Drops",  href: "drops.html",  icon: "fire" },
+    { key: "card",   label: "Card",   href: "card.html",   icon: "card", main: true },
+    { key: "offers", label: "Offers", href: "offers.html", icon: "percent" },
+    { key: "review", label: "Review", href: "review.html", icon: "starO" }
   ];
 
   function renderHeader() {
     var el = document.getElementById("site-header");
     if (!el) return;
-
     var page = document.body.dataset.page;
-    var links = NAV.map(function (n) {
-      var current = n.key === page ? ' aria-current="page"' : "";
-      return '<a href="' + n.href + '"' + current + ">" + n.label + "</a>";
-    }).join("");
-
-    el.className = "site-header" + (document.body.dataset.header === "transparent" ? " is-transparent" : "");
+    el.className = "site-header";
     el.innerHTML =
-      '<div class="container nav">' +
-        '<a class="logo" href="index.html" aria-label="BONFREE-HUB home">BONFREE<span>-HUB</span></a>' +
-        '<nav class="nav-links" id="nav-links" aria-label="Main navigation">' +
-          links +
-          // Shown only inside the mobile menu; text swapped by main.js when signed in
-          '<a class="nav-mobile-only" href="login.html" data-auth="guest">Login</a>' +
-          '<a class="nav-mobile-only" href="register.html" data-auth="guest">Join Now</a>' +
-          '<a class="nav-mobile-only" href="customer-dashboard.html" data-auth="member" hidden>My Card</a>' +
-          '<a class="nav-mobile-only" href="#" data-action="logout" data-auth="member" hidden>Logout</a>' +
+      '<div class="container site-header__bar">' +
+        '<a class="brand" href="index.html" aria-label="BONFREE home">' + LOGO + "</a>" +
+        '<nav class="main-nav" id="main-nav" aria-label="Main navigation">' +
+          NAV.map(function (n) {
+            return '<a href="' + n.href + '"' + (n.key === page ? ' aria-current="page"' : "") + ">" + n.label + "</a>";
+          }).join("") +
         "</nav>" +
-        '<div class="nav-actions">' +
-          '<a class="btn btn-nav-outline" href="login.html" data-auth="guest"><span>Login</span></a>' +
-          '<a class="btn btn-nav-solid" href="register.html" data-auth="guest">Join Now</a>' +
-          '<a class="btn btn-nav-outline" href="#" data-action="logout" data-auth="member" hidden><span>Logout</span></a>' +
-          '<a class="btn btn-nav-solid" href="customer-dashboard.html" data-auth="member" hidden>My Card</a>' +
-          '<button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links"><span></span><span></span><span></span></button>' +
+        '<div class="site-header__actions">' +
+          '<a class="btn btn-primary btn-sm header-card-btn" href="card.html">' + BF.icons.card + "<span>My Card</span></a>" +
+          '<button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu"><span></span><span></span></button>' +
         "</div>" +
+      "</div>" +
+      '<div class="mobile-menu" id="mobile-menu" hidden>' +
+        '<nav aria-label="Menu">' +
+          [{ key: "home", label: "Home", href: "index.html" }, { key: "card", label: "My Stamp Card", href: "card.html" }].concat(NAV).map(function (n, i) {
+            return '<a href="' + n.href + '" style="--i:' + i + '"' + (n.key === page ? ' aria-current="page"' : "") + ">" + n.label + "</a>";
+          }).join("") +
+        "</nav>" +
       "</div>";
+
+    var toggle = el.querySelector(".menu-toggle");
+    var menu = el.querySelector("#mobile-menu");
+    function setOpen(open) {
+      document.body.classList.toggle("menu-open", open);
+      menu.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+    toggle.addEventListener("click", function () { setOpen(menu.hidden); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) setOpen(false); });
+
+    var onScroll = function () { el.classList.toggle("is-scrolled", window.scrollY > 10); };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+  }
+
+  function renderBottomNav() {
+    if (!document.getElementById("site-header") || document.body.classList.contains("no-bottom-nav")) return;
+    var page = document.body.dataset.page;
+    var nav = document.createElement("nav");
+    nav.className = "bottom-nav";
+    nav.setAttribute("aria-label", "Quick navigation");
+    nav.innerHTML = BOTTOM.map(function (n) {
+      return '<a href="' + n.href + '" class="bottom-nav__item' + (n.main ? " bottom-nav__item--main" : "") + '"' +
+        (n.key === page ? ' aria-current="page"' : "") + ">" +
+        '<span class="bottom-nav__icon">' + BF.icons[n.icon] + "</span><span>" + n.label + "</span></a>";
+    }).join("");
+    document.body.appendChild(nav);
   }
 
   function renderFooter() {
@@ -91,54 +130,41 @@ window.BF = window.BF || {};
     var b = (window.BF_CONFIG && window.BF_CONFIG.business) || {};
     var s = b.socials || {};
     var esc = BF.esc;
-
-    el.className = "site-footer";
+    var social = function (url, label, icon) {
+      return url && !/^https?:\/\/[^/]+\/?$/.test(url)
+        ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + label + '">' + BF.icons[icon] + "</a>" : "";
+    };
+    el.className = "site-footer grain";
     el.innerHTML =
-      '<div class="container">' +
-        '<div class="footer-grid">' +
-          "<div>" +
-            '<a class="logo" href="index.html">BONFREE<span>-HUB</span></a>' +
-            '<p style="max-width:32ch">' + esc(b.tagline || "") + " Every purchase brings you closer to something exclusive.</p>" +
-            '<div class="socials">' +
-              '<a href="' + esc(s.instagram || "#") + '" target="_blank" rel="noopener" aria-label="Instagram">' + BF.icons.instagram + "</a>" +
-              '<a href="' + esc(s.facebook || "#") + '" target="_blank" rel="noopener" aria-label="Facebook">' + BF.icons.facebook + "</a>" +
-              '<a href="' + esc(s.tiktok || "#") + '" target="_blank" rel="noopener" aria-label="TikTok">' + BF.icons.tiktok + "</a>" +
-              '<a href="' + esc(s.whatsapp || "#") + '" target="_blank" rel="noopener" aria-label="WhatsApp">' + BF.icons.whatsapp + "</a>" +
-            "</div>" +
-          "</div>" +
-          "<div><h4>Explore</h4><ul>" +
-            '<li><a href="index.html">Home</a></li>' +
-            '<li><a href="about.html">About Us</a></li>' +
-            '<li><a href="loyalty.html">Loyalty Club</a></li>' +
-            '<li><a href="loyalty.html#how-it-works">How It Works</a></li>' +
-            '<li><a href="contact.html">Contact</a></li>' +
-          "</ul></div>" +
-          "<div><h4>Members</h4><ul>" +
-            '<li><a href="register.html">Join the Club</a></li>' +
-            '<li><a href="login.html">Member Login</a></li>' +
-            '<li><a href="customer-dashboard.html">My Loyalty Card</a></li>' +
-            '<li><a href="forgot-password.html">Reset Password</a></li>' +
-          "</ul></div>" +
-          '<div><h4>Visit Us</h4><ul class="footer-contact">' +
-            "<li>" + BF.icons.pin + "<span>" + esc(b.address || "") + "</span></li>" +
-            "<li>" + BF.icons.clock + "<span>" + esc(b.hours || "") + "</span></li>" +
-            "<li>" + BF.icons.mail + '<a href="mailto:' + esc(b.email || "") + '">' + esc(b.email || "") + "</a></li>" +
-            "<li>" + BF.icons.phone + '<a href="tel:' + esc((b.phone || "").replace(/\s/g, "")) + '">' + esc(b.phone || "") + "</a></li>" +
-          "</ul></div>" +
+      '<div class="footer-marquee marquee marquee--sun" aria-hidden="true"><div class="marquee__track">' +
+        new Array(4).join("<span>Born free</span><span>Scan · Stamp · Unlock</span><span>Streetwear for the block</span>") +
+        new Array(4).join("<span>Born free</span><span>Scan · Stamp · Unlock</span><span>Streetwear for the block</span>") +
+      "</div></div>" +
+      '<div class="container footer-grid">' +
+        '<div class="footer-brand">' +
+          '<a class="footer-logo" href="index.html" aria-label="BONFREE home">' + LOGO + "</a>" +
+          "<p>" + esc(b.tagline || "Streetwear. Rewarded.") + "</p>" +
+          '<div class="socials">' + social(s.instagram, "Instagram", "instagram") + social(s.whatsapp, "WhatsApp", "whatsapp") + "</div>" +
         "</div>" +
-        '<div class="footer-bottom">' +
-          "<span>&copy; <span data-year></span> BONFREE-HUB. All rights reserved.</span>" +
-          '<nav aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></nav>' +
-        "</div>" +
+        '<div><h4>Shop the store</h4><ul>' +
+          '<li><a href="drops.html">Latest drops</a></li><li><a href="drops.html#collections">Collections</a></li>' +
+          '<li><a href="offers.html">Exclusive offers</a></li><li><a href="about.html">About BONFREE</a></li></ul></div>' +
+        '<div><h4>Loyalty</h4><ul>' +
+          '<li><a href="card.html">My stamp card</a></li><li><a href="rewards.html">My rewards</a></li>' +
+          '<li><a href="index.html#how">How it works</a></li><li><a href="review.html">Review our store</a></li></ul></div>' +
+        '<div><h4>Visit</h4><ul class="footer-contact">' +
+          (b.address ? "<li>" + BF.icons.pin + "<span>" + esc(b.address) + "</span></li>" : "") +
+          (b.hours ? "<li>" + BF.icons.clock + "<span>" + esc(b.hours) + "</span></li>" : "") +
+          (b.phone ? "<li>" + BF.icons.phone + '<a href="tel:' + esc(String(b.phone).replace(/[^0-9+]/g, "")) + '">' + esc(b.phone) + "</a></li>" : "") +
+          (b.email ? "<li>" + BF.icons.mail + '<a href="mailto:' + esc(b.email) + '">' + esc(b.email) + "</a></li>" : "") +
+        "</ul></div>" +
+      "</div>" +
+      '<div class="container footer-bottom">' +
+        "<span>© " + new Date().getFullYear() + " " + esc(b.name || "BONFREE") + "</span>" +
+        '<span><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="admin/login.html" rel="nofollow">Staff</a></span>' +
       "</div>";
   }
 
-  BF.renderLayout = function () {
-    renderHeader();
-    renderFooter();
-  };
-  BF.renderLayout.footerOnly = function () {
-    renderFooter();
-    document.querySelectorAll("[data-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
-  };
+  BF.renderLayout = function () { renderHeader(); renderFooter(); renderBottomNav(); };
+  BF.renderLayout.footerOnly = renderFooter;
 })(window.BF);

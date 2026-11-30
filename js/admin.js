@@ -47,6 +47,10 @@ window.BF = window.BF || {};
     analytics: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 20h18M6 16v-4M10.5 16V8M15 16v-6M19.5 16V5"/></svg>',
     reports: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    content: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 13h8M8 16h5"/></svg>',
+    qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/></svg>',
+    feedback: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4l-5.2 2.8 1-5.9L3.5 9.2l5.9-.8z"/></svg>',
+    audit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 4h6M9 4a2 2 0 0 0-2 2h10a2 2 0 0 0-2-2M7 6H5v15h14V6h-2M9 12l2 2 4-4M9 17h6"/></svg>',
     logout: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
@@ -59,22 +63,26 @@ window.BF = window.BF || {};
   var NAV = [
     { group: "Main" },
     { key: "dashboard",   label: "Overview",           href: "dashboard.html",   icon: "overview",    perm: null },
-    { key: "scanner",     label: "QR Scanner",         href: "scanner.html",     icon: "scanner",     perm: ["award_stamps", "process_redemptions"] },
+    { key: "desk",        label: "Staff Desk (till)",  href: "../staff/",        icon: "scanner",     perm: ["award_stamps", "process_redemptions"] },
     { key: "customers",   label: "Customers",          href: "customers.html",   icon: "customers",   perm: "view_customers" },
     { group: "Loyalty" },
-    { key: "loyalty",     label: "Loyalty Programmes", href: "loyalty.html",     icon: "loyalty",     perm: "manage_programmes" },
-    { key: "stamps",      label: "Stamp Transactions", href: "stamps.html",      icon: "stamps",      perm: ["award_stamps", "view_reports", "view_customers"] },
+    { key: "loyalty",     label: "Stamp Card Rules",   href: "loyalty.html",     icon: "loyalty",     perm: "manage_programmes" },
     { key: "rewards",     label: "Rewards",            href: "rewards.html",     icon: "rewards",     perm: "manage_rewards" },
+    { key: "stamps",      label: "Transactions",       href: "stamps.html",      icon: "stamps",      perm: ["award_stamps", "view_reports", "view_customers"] },
     { key: "redemptions", label: "Redemptions",        href: "redemptions.html", icon: "redemptions", perm: "process_redemptions", badge: "pending" },
     { key: "purchases",   label: "Purchase Records",   href: "purchases.html",   icon: "purchases",   perm: ["award_stamps", "view_reports", "view_customers"] },
-    { group: "Engagement" },
-    { key: "campaigns",   label: "Campaigns",          href: "campaigns.html",   icon: "campaigns",   perm: "manage_campaigns" },
+    { group: "Marketing" },
+    { key: "campaigns",   label: "Offers & Campaigns", href: "campaigns.html",   icon: "campaigns",   perm: "manage_campaigns" },
+    { key: "content",     label: "Website Content",    href: "content.html",     icon: "content",     perm: "manage_content" },
+    { key: "qr",          label: "Store QR Codes",     href: "qr-codes.html",    icon: "qr",          perm: null },
+    { key: "feedback",    label: "Customer Feedback",  href: "feedback.html",    icon: "feedback",    perm: "view_feedback", badge: "feedback" },
     { key: "surveys",     label: "Surveys",            href: "surveys.html",     icon: "surveys",     perm: "manage_surveys" },
     { group: "Insights" },
     { key: "analytics",   label: "Analytics",          href: "analytics.html",   icon: "analytics",   perm: "view_reports" },
-    { key: "reports",     label: "Reports",            href: "reports.html",     icon: "reports",     perm: "view_reports" },
+    { key: "reports",     label: "Reports & Exports",  href: "reports.html",     icon: "reports",     perm: "view_reports" },
     { group: "Administration" },
     { key: "staff",       label: "Staff Management",   href: "staff.html",       icon: "staff",       perm: "manage_staff" },
+    { key: "audit",       label: "Audit Log",          href: "audit.html",       icon: "audit",       perm: "manage_staff" },
     { key: "settings",    label: "Settings",           href: "settings.html",    icon: "settings",    perm: null }
   ];
 
@@ -82,11 +90,13 @@ window.BF = window.BF || {};
     { key: "award_stamps",        label: "Scan QR & award stamps" },
     { key: "process_redemptions", label: "Process reward redemptions" },
     { key: "view_customers",      label: "View customers" },
-    { key: "manage_customers",    label: "Edit / deactivate customers" },
-    { key: "manage_programmes",   label: "Manage loyalty programmes" },
+    { key: "manage_customers",    label: "Edit / deactivate customers & phones" },
+    { key: "manage_programmes",   label: "Manage stamp card rules" },
     { key: "manage_rewards",      label: "Manage & issue rewards" },
-    { key: "manage_campaigns",    label: "Manage campaigns" },
+    { key: "manage_campaigns",    label: "Manage offers & campaigns" },
     { key: "manage_surveys",      label: "Manage surveys & see responses" },
+    { key: "manage_content",      label: "Edit website content & drops" },
+    { key: "view_feedback",       label: "Read customer feedback" },
     { key: "view_reports",        label: "View analytics & reports" }
   ];
 
@@ -123,11 +133,11 @@ window.BF = window.BF || {};
     root.innerHTML =
       '<div class="admin-shell">' +
         '<aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation">' +
-          '<a class="logo" href="dashboard.html">BONFREE<span>-HUB</span></a>' +
-          '<div class="admin-sidebar__tag">Loyalty Admin</div>' +
+          '<a class="admin-brand" href="dashboard.html"><img src="../assets/brand/logo.png" alt="BONFREE" width="421" height="267"></a>' +
+          '<div class="admin-sidebar__tag">Loyalty HQ</div>' +
           '<nav class="admin-nav">' + tmp.innerHTML + "</nav>" +
           '<div class="admin-sidebar__foot">' +
-            (A.access ? '<a href="#" data-admin-logout>' + ICON.logout + " Logout</a>" : '<a href="../index.html">← Back to website</a>') +
+            (A.access ? '<a href="../index.html" target="_blank" rel="noopener">View website ↗</a><a href="#" data-admin-logout>' + ICON.logout + " Logout</a>" : '<a href="../index.html">← Back to website</a>') +
           "</div>" +
         "</aside>" +
         '<div class="admin-main">' +
@@ -175,7 +185,7 @@ window.BF = window.BF || {};
    */
   A.init = async function (opts) {
     opts = opts || {};
-    document.title = opts.title + " — BONFREE-HUB Admin";
+    document.title = opts.title + " — BONFREE Admin";
 
     if (!BF.isConfigured || !BF.sb) {
       renderShell(opts.page, opts.title);
@@ -207,6 +217,7 @@ window.BF = window.BF || {};
     renderShell(opts.page, opts.title);
     BF.loadSettings();
     refreshPendingBadge();
+    refreshFeedbackBadge();
 
     if (opts.permission && !A.can(opts.permission)) {
       statePage("lock", "You don't have access to this page",
@@ -223,6 +234,12 @@ window.BF = window.BF || {};
     if (!res.error && res.count) { el.textContent = res.count; el.hidden = false; }
   }
   A.refreshPendingBadge = refreshPendingBadge;
+  async function refreshFeedbackBadge() {
+    var el = document.querySelector('[data-nav-badge="feedback"]');
+    if (!el || !A.can("view_feedback")) return;
+    var res = await BF.sb.from("feedback").select("id", { count: "exact", head: true }).eq("status", "new");
+    if (!res.error && res.count) { el.textContent = res.count; el.hidden = false; }
+  }
 
   /* ---------------- Data helpers ---------------- */
   function toError(err) {
@@ -248,6 +265,12 @@ window.BF = window.BF || {};
   /* ---------------- Formatting ---------------- */
   A.money = function (n) { return BF.formatMoney(n); };
   A.date = function (iso, time) { return BF.formatDate(iso, time); };
+  A.mask = function (p) { p = String(p || ""); return p.length > 10 ? p.slice(0, p.length - 10) + " ••••• •" + p.slice(-4) : (p ? "••••" + p.slice(-4) : ""); };
+  /** Best display label for a customer row (phone-only customers have no name). */
+  A.who = function (r, full) {
+    var phone = r.phone || r.customer_phone;
+    return r.full_name || r.customer_name || (phone ? (full ? phone : A.mask(phone)) : "") || r.membership_id || "—";
+  };
   A.num = function (n) { return (Number(n) || 0).toLocaleString(); };
   A.badge = function (status) {
     var map = {
@@ -674,7 +697,7 @@ window.BF = window.BF || {};
     for (var g = 0; g <= 4; g++) {
       var gv = (max / 4) * g, gy = y(gv);
       grid += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="#e6e4df" stroke-width="1"/>' +
-        '<text x="' + (pad.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="#8a8a8a">' + tickLabel(gv) + "</text>";
+        '<text x="' + (pad.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="#766A62">' + tickLabel(gv) + "</text>";
     }
     var every = Math.ceil(n / Math.max(1, Math.floor(iw / 64)));
     var bars = "", labels = "", hits = "";
@@ -684,9 +707,9 @@ window.BF = window.BF || {};
       var x = cx - bw / 2, top = pad.t + ih - h, r = Math.min(4, bw / 2, h);
       if (h > 0) {
         bars += '<path d="M' + x + "," + (pad.t + ih) + " V" + (top + r) + " Q" + x + "," + top + " " + (x + r) + "," + top +
-          " H" + (x + bw - r) + " Q" + (x + bw) + "," + top + " " + (x + bw) + "," + (top + r) + " V" + (pad.t + ih) + ' Z" fill="#0a0a0a"/>';
+          " H" + (x + bw - r) + " Q" + (x + bw) + "," + top + " " + (x + bw) + "," + (top + r) + " V" + (pad.t + ih) + ' Z" fill="#B12E2A"/>';
       }
-      if (i % every === 0) labels += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#8a8a8a">' + esc(d.label) + "</text>";
+      if (i % every === 0) labels += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#766A62">' + esc(d.label) + "</text>";
       hits += '<rect x="' + (pad.l + band * i) + '" y="' + pad.t + '" width="' + band + '" height="' + ih + '" fill="transparent" data-i="' + i + '"/>';
     });
     var axis = '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + (pad.t + ih) + '" y2="' + (pad.t + ih) + '" stroke="#cfcdc8" stroke-width="1"/>';
@@ -699,7 +722,7 @@ window.BF = window.BF || {};
       '<div class="chart" style="position:relative">' +
         '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" height="' + H + '" role="img" aria-labelledby="' + id + '-t" preserveAspectRatio="none" style="display:block;overflow:visible">' +
           '<title id="' + id + '-t">' + esc(opts.title || "Chart") + "</title>" + inner + "</svg>" +
-        '<div class="chart-tip" hidden style="position:absolute;pointer-events:none;background:#0a0a0a;color:#fff;font-size:12px;padding:6px 9px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-110%)"></div>' +
+        '<div class="chart-tip" hidden style="position:absolute;pointer-events:none;background:#1B1414;color:#FBF7F0;font-size:12px;padding:6px 9px;border-radius:4px;white-space:nowrap;transform:translate(-50%,-110%)"></div>' +
       "</div>" +
       '<button type="button" class="link-underline" data-table-toggle style="background:none;border:0;padding:0;margin-top:8px;font-size:.8rem;color:var(--graphite)">View as table</button>' +
       '<div class="dt-wrap" data-table hidden style="margin-top:8px;max-height:260px;overflow:auto"><table class="dt"><thead><tr><th>' + esc(opts.labelHeader || "Date") +
@@ -741,19 +764,19 @@ window.BF = window.BF || {};
     for (var g = 0; g <= 4; g++) {
       var gv = (max / 4) * g, gy = y(gv);
       grid += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + gy + '" y2="' + gy + '" stroke="#e6e4df" stroke-width="1"/>' +
-        '<text x="' + (pad.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="#8a8a8a">' + tickLabel(gv) + "</text>";
+        '<text x="' + (pad.l - 8) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="#766A62">' + tickLabel(gv) + "</text>";
     }
     var pts = data.map(function (d, i) { return x(i) + "," + y(d.value); });
-    var line = data.length ? '<polyline points="' + pts.join(" ") + '" fill="none" stroke="#0a0a0a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' : "";
-    var area = data.length ? '<polygon points="' + x(0) + "," + (pad.t + ih) + " " + pts.join(" ") + " " + x(data.length - 1) + "," + (pad.t + ih) + '" fill="#0a0a0a" fill-opacity="0.08"/>' : "";
+    var line = data.length ? '<polyline points="' + pts.join(" ") + '" fill="none" stroke="#B12E2A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' : "";
+    var area = data.length ? '<polygon points="' + x(0) + "," + (pad.t + ih) + " " + pts.join(" ") + " " + x(data.length - 1) + "," + (pad.t + ih) + '" fill="#F08E30" fill-opacity="0.18"/>' : "";
     var last = data[data.length - 1];
-    var dot = last ? '<circle cx="' + x(data.length - 1) + '" cy="' + y(last.value) + '" r="4.5" fill="#0a0a0a" stroke="#fff" stroke-width="2"/>' +
+    var dot = last ? '<circle cx="' + x(data.length - 1) + '" cy="' + y(last.value) + '" r="4.5" fill="#B12E2A" stroke="#fff" stroke-width="2"/>' +
       '<text x="' + (x(data.length - 1) - 8) + '" y="' + (y(last.value) - 10) + '" text-anchor="end" font-size="12" font-weight="600" fill="#141414">' + esc(fmt(last.value)) + "</text>" : "";
     var every = Math.ceil(data.length / Math.max(1, Math.floor(iw / 70)));
     var labels = "", hits = "";
     var bandW = iw / Math.max(1, data.length);
     data.forEach(function (d, i) {
-      if (i % every === 0) labels += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#8a8a8a">' + esc(d.label) + "</text>";
+      if (i % every === 0) labels += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#766A62">' + esc(d.label) + "</text>";
       hits += '<rect x="' + (x(i) - bandW / 2) + '" y="' + pad.t + '" width="' + bandW + '" height="' + ih + '" fill="transparent" data-i="' + i + '"/>';
     });
     var axis = '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + (pad.t + ih) + '" y2="' + (pad.t + ih) + '" stroke="#cfcdc8" stroke-width="1"/>';

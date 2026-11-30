@@ -1,3 +1,9 @@
 User-agent: *
+Allow: /
 Disallow: /admin/
-Disallow: /customer-dashboard.html
+Disallow: /staff/
+Disallow: /card.html
+Disallow: /rewards.html
+Disallow: /scan.html
+
+Sitemap: https://bonfree-hub.vercel.app/sitemap.xml

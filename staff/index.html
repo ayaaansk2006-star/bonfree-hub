@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Staff Desk — BONFREE</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#B12E2A">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/bf.css">
+  <link rel="stylesheet" href="../css/staff.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/card-core.js"></script>
+  <script defer src="../js/staff-desk.js"></script>
+</head>
+<body class="staff no-bottom-nav">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="sd-top">
+    <span class="brandchip"><img src="../assets/brand/logo.png" alt="BONFREE" width="421" height="267"></span>
+    <h1>Staff desk</h1>
+    <span class="who" id="who"></span>
+    <a href="../admin/dashboard.html" id="to-admin" hidden>Admin</a>
+    <button class="link" type="button" id="logout">Logout</button>
+  </header>
+  <main id="main" class="sd-wrap">
+    <div class="sd-side" id="desk">
+      <section class="sd-card">
+        <h2>Find the card</h2>
+        <div class="sd-scan" id="scan-box"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-primary btn-block" type="button" id="cam-start">Scan customer QR</button>
+          <button class="btn btn-outline btn-block" type="button" id="cam-stop" hidden>Stop camera</button>
+        </div>
+        <form class="sd-search" id="search-form" role="search">
+          <label class="visually-hidden" for="q">Mobile number, last 4 digits or membership ID</label>
+          <input id="q" inputmode="tel" autocomplete="off" placeholder="Mobile / last 4 / BFH-…" maxlength="40">
+          <button class="btn btn-dark" type="submit">Search</button>
+        </form>
+        <div class="sd-results" id="results" aria-live="polite"></div>
+      </section>
+      <section class="sd-card">
+        <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Recent transactions</h2><button class="btn btn-ghost btn-sm" type="button" id="refresh-recent">Refresh</button></div>
+        <div id="recent"><p class="muted small">Loading…</p></div>
+      </section>
+    </div>
+    <div>
+      <div class="sd-card sd-empty" id="placeholder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M7 12h10"/></svg>
+        <h2>Scan or search a card</h2><p>After the customer pays: scan the QR on their phone (or search their number), enter the receipt number and amount, then award. Redeem rewards from the same screen.</p></div>
+      <div id="customer" hidden aria-live="polite"></div>
+    </div>
+  </main>
+</body>
+</html>
