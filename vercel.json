@@ -3,34 +3,157 @@
   "cleanUrls": false,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/admin", "destination": "/admin/dashboard.html", "permanent": false },
-    { "source": "/staff/index.html", "destination": "/staff/", "permanent": false },
-    { "source": "/admin/scanner.html", "destination": "/staff/", "permanent": false },
-    { "source": "/qr", "destination": "/scan.html?src=store", "permanent": false },
-    { "source": "/card", "destination": "/card.html", "permanent": false },
-    { "source": "/login.html", "destination": "/card.html", "permanent": true },
-    { "source": "/register.html", "destination": "/card.html", "permanent": true },
-    { "source": "/customer-dashboard.html", "destination": "/card.html", "permanent": true },
-    { "source": "/loyalty.html", "destination": "/index.html#how", "permanent": true },
-    { "source": "/forgot-password.html", "destination": "/admin/forgot-password.html", "permanent": true },
-    { "source": "/reset-password.html", "destination": "/admin/reset-password.html", "permanent": true },
-    { "source": "/supabase/:path*", "destination": "/", "permanent": false }
+    {
+      "source": "/admin",
+      "destination": "/admin/dashboard.html",
+      "permanent": false
+    },
+    {
+      "source": "/staff/index.html",
+      "destination": "/staff/",
+      "permanent": false
+    },
+    {
+      "source": "/admin/scanner.html",
+      "destination": "/staff/",
+      "permanent": false
+    },
+    {
+      "source": "/qr",
+      "destination": "/scan.html?src=store",
+      "permanent": false
+    },
+    {
+      "source": "/card",
+      "destination": "/card.html",
+      "permanent": false
+    },
+    {
+      "source": "/login.html",
+      "destination": "/card.html",
+      "permanent": true
+    },
+    {
+      "source": "/register.html",
+      "destination": "/card.html",
+      "permanent": true
+    },
+    {
+      "source": "/customer-dashboard.html",
+      "destination": "/card.html",
+      "permanent": true
+    },
+    {
+      "source": "/loyalty.html",
+      "destination": "/index.html#how",
+      "permanent": true
+    },
+    {
+      "source": "/forgot-password.html",
+      "destination": "/admin/forgot-password.html",
+      "permanent": true
+    },
+    {
+      "source": "/reset-password.html",
+      "destination": "/admin/reset-password.html",
+      "permanent": true
+    },
+    {
+      "source": "/supabase/:path*",
+      "destination": "/",
+      "permanent": false
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=(), payment=()" },
-        { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains; preload" }
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains; preload"
+        }
       ]
     },
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }] },
-    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/" }] },
-    { "source": "/admin/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }] },
-    { "source": "/staff/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Cache-Control", "value": "no-store" }] }
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/admin/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/staff/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/staff",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
   ]
 }
