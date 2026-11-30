@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Login — BONFREE-HUB</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/admin/login.js"></script>
+</head>
+<body>
+  <main class="admin-login" id="main">
+    <div class="admin-login__box">
+      <a class="logo" href="../index.html">BONFREE<span>-HUB</span></a>
+      <p class="eyebrow text-center" style="display:block">Staff &amp; Admin</p>
+      <h1 class="text-center" style="font-size:2.4rem">Sign in.</h1>
+      <form id="admin-login-form" class="form" novalidate>
+        <div class="form-status" hidden></div>
+        <div class="field">
+          <label for="a-email">Email address</label>
+          <input id="a-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+          <p class="field__error"></p>
+        </div>
+        <div class="field">
+          <label for="a-password">Password</label>
+          <div class="input-wrap">
+            <input id="a-password" name="password" type="password" autocomplete="current-password" maxlength="72" required>
+            <button type="button" class="toggle-pass" aria-label="Show password"></button>
+          </div>
+          <p class="field__error"></p>
+        </div>
+        <div class="form-meta"><a href="../index.html">← Website</a><a href="../forgot-password.html">Forgot password?</a></div>
+        <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

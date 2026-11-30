@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Surveys — BONFREE-HUB Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="../css/customer.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/surveys.js"></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div class="page-actions"><p class="muted">Published surveys appear in the Feedback tab of members' dashboards. One response per member.</p><button type="button" class="btn btn-primary btn-sm" id="new-survey">+ New survey</button></div>
+    <section class="a-card">
+      <div class="a-card__head"><div><h2 class="a-card__title">Surveys</h2></div></div>
+      <div id="surveys-table"></div>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact — BONFREE-HUB</title>
+  <meta name="description" content="Contact BONFREE-HUB — store location, opening hours and enquiries.">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/contact.js"></script>
+</head>
+<body data-page="contact" data-header="transparent">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="page-hero__bg" style="background-image:url('https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=2000&q=75')"></div>
+      <div class="container">
+        <span class="eyebrow">Contact</span>
+        <h1>We'd love to hear from you.</h1>
+        <p class="lead">Questions about your membership, an order or our collections? Get in touch.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container contact-grid">
+        <div class="reveal">
+          <span class="eyebrow">Visit &amp; reach us</span>
+          <h2>Store details.</h2>
+          <ul class="contact-info" id="contact-info" style="margin-top:var(--space-6)">
+            <!-- Filled from js/config.js → business -->
+          </ul>
+        </div>
+
+        <div class="contact-form-card reveal reveal-delay-1">
+          <h3>Send a message</h3>
+          <p class="muted" style="font-size:.9rem">This opens your email app with your message ready to send.</p>
+          <form id="contact-form" class="form" novalidate>
+            <div class="form-status" hidden></div>
+            <div class="form-row">
+              <div class="field">
+                <label for="c-name">Full name<span class="req">*</span></label>
+                <input id="c-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label for="c-email">Email<span class="req">*</span></label>
+                <input id="c-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <p class="field__error"></p>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="c-subject">Subject<span class="req">*</span></label>
+                <select id="c-subject" name="subject" required>
+                  <option value="">Choose a topic</option>
+                  <option>Loyalty Club / Membership</option>
+                  <option>Rewards &amp; Vouchers</option>
+                  <option>Products &amp; Sizing</option>
+                  <option>Store Visit</option>
+                  <option>Other</option>
+                </select>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label for="c-membership">Membership ID <span class="muted" style="text-transform:none;letter-spacing:0">(optional)</span></label>
+                <input id="c-membership" name="membership" type="text" maxlength="20" placeholder="BFH-XXXXXX">
+              </div>
+            </div>
+            <div class="field">
+              <label for="c-message">Message<span class="req">*</span></label>
+              <textarea id="c-message" name="message" maxlength="2000" required></textarea>
+              <p class="field__error"></p>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Compose Email</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+</body>
+</html>

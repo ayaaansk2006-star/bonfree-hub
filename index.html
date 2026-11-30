@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BONFREE-HUB — Shop More. Earn More.</title>
+  <meta name="description" content="BONFREE-HUB clothing store and Loyalty Club. Collect stamps with every qualifying purchase and unlock exclusive fashion rewards.">
+  <meta name="theme-color" content="#0a0a0a">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+
+  <!-- Scripts (defer = run in order after the page is parsed) -->
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/loyalty.js"></script>
+  <script defer src="js/home.js"></script>
+</head>
+<body data-page="home" data-header="transparent">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="page-loader" aria-hidden="true">
+    <div class="page-loader__inner">
+      <div class="page-loader__logo">BONFREE-HUB</div>
+      <div class="page-loader__bar"></div>
+    </div>
+  </div>
+
+  <header id="site-header"></header>
+
+  <main id="main">
+    <!-- A. HERO -->
+    <section class="hero" aria-label="Introduction">
+      <div class="hero__media">
+        <img src="https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=2000&q=80"
+             alt="Model wearing a tailored monochrome outfit" fetchpriority="high">
+      </div>
+      <div class="container hero__content">
+        <div>
+          <span class="eyebrow">BONFREE-HUB Loyalty Club</span>
+          <h1>Shop more.<br><em>Earn more.</em></h1>
+          <p class="hero__sub">Every qualifying purchase earns you a stamp on your digital loyalty card. Collect stamps, unlock rewards and enjoy members-only offers — all from your phone.</p>
+          <div class="hero__actions">
+            <a href="register.html" class="btn btn-light">Join Now</a>
+            <a href="loyalty.html" class="btn btn-ghost-light">Explore Rewards</a>
+          </div>
+        </div>
+        <aside class="hero__aside">
+          <div class="hero__stat">10</div>
+          <p>stamps completes a card. Your reward unlocks automatically — no paper cards, no lost stamps.</p>
+        </aside>
+      </div>
+      <div class="scroll-cue" aria-hidden="true"></div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>New Season</span><span>Members Rewarded</span><span>Timeless Tailoring</span><span>Exclusive Previews</span><span>Birthday Offers</span>
+        <span>New Season</span><span>Members Rewarded</span><span>Timeless Tailoring</span><span>Exclusive Previews</span><span>Birthday Offers</span>
+      </div>
+    </div>
+
+    <!-- B. ABOUT -->
+    <section class="section" id="about">
+      <div class="container split">
+        <div class="split__media reveal">
+          <div class="img-frame">
+            <img src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?auto=format&fit=crop&w=1200&q=80"
+                 alt="Inside the BONFREE-HUB clothing store" loading="lazy">
+          </div>
+          <div class="split__caption">
+            <strong>Curated</strong>
+            <span>Pieces chosen to last</span>
+          </div>
+        </div>
+        <div class="reveal reveal-delay-1">
+          <span class="eyebrow">About BONFREE-HUB</span>
+          <h2>Modern clothing, made to be lived in.</h2>
+          <p class="lead">BONFREE-HUB is a clothing and fashion store for people who value clean lines, quality fabrics and pieces that work season after season.</p>
+          <p class="muted">From everyday essentials to statement tailoring, every collection is selected with care. Our Loyalty Club is our way of saying thank you to the customers who keep coming back.</p>
+          <a href="about.html" class="btn btn-outline" style="margin-top:var(--space-4)">Our Story</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- C. LOYALTY PROGRAMME -->
+    <section class="section section--dark" id="how-it-works">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">How it works</span>
+          <h2>Four steps to your next reward.</h2>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><div class="step__num">01</div><h3>Join free</h3><p>Create your account in under a minute and receive your unique membership ID.</p></div>
+          <div class="step reveal reveal-delay-1"><div class="step__num">02</div><h3>Show your QR</h3><p>Open your digital card at the till. Our staff scan your personal QR code.</p></div>
+          <div class="step reveal reveal-delay-2"><div class="step__num">03</div><h3>Collect stamps</h3><p>Each qualifying purchase adds stamps to your card, verified securely in-store.</p></div>
+          <div class="step reveal reveal-delay-3"><div class="step__num">04</div><h3>Unlock rewards</h3><p>Complete your card and your reward unlocks automatically, ready to redeem.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container loyalty-showcase">
+        <div class="reveal">
+          <div id="sample-card" aria-label="Example loyalty card"></div>
+          <p class="muted text-center" style="font-size:.8rem;margin-top:var(--space-4)">Example card for illustration only.</p>
+        </div>
+        <div class="reveal reveal-delay-1">
+          <span class="eyebrow">Your digital card</span>
+          <h2>Every stamp, beautifully tracked.</h2>
+          <p class="lead">Your card lives on your phone. See exactly how many stamps you have, how many are left and what you're about to unlock.</p>
+          <ul class="ladder" style="margin-top:var(--space-6)">
+            <li><span class="ladder__stamps">5</span><span class="ladder__title">Member voucher<small>A discount on your next purchase</small></span><span class="badge">Tier 1</span></li>
+            <li><span class="ladder__stamps">10</span><span class="ladder__title">Card complete<small>Our signature loyalty reward</small></span><span class="badge badge--dark">Tier 2</span></li>
+          </ul>
+          <p class="muted" style="font-size:.85rem;margin-top:var(--space-4)">Reward tiers and values are set by the store and may change. Current rewards are always shown in your dashboard.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- D. BENEFITS -->
+    <section class="section section--pearl">
+      <div class="container">
+        <div class="section-head text-center reveal">
+          <span class="eyebrow">Member benefits</span>
+          <h2>More than a stamp card.</h2>
+        </div>
+        <div class="grid grid-4">
+          <article class="benefit reveal"><div class="benefit__icon" data-icon="gift"></div><h3>Shopping rewards</h3><p>Complete your card to unlock exclusive rewards on the pieces you love.</p></article>
+          <article class="benefit reveal reveal-delay-1"><div class="benefit__icon" data-icon="tag"></div><h3>Member discounts</h3><p>Special member-only pricing on selected collections throughout the year.</p></article>
+          <article class="benefit reveal reveal-delay-2"><div class="benefit__icon" data-icon="cake"></div><h3>Birthday offers</h3><p>A little something from us to celebrate your birthday month.</p></article>
+          <article class="benefit reveal reveal-delay-3"><div class="benefit__icon" data-icon="spark"></div><h3>Exclusive promotions</h3><p>Early access to new arrivals, private events and limited campaigns.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial gallery -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="eyebrow">The edit</span>
+          <h2>Style that speaks quietly.</h2>
+        </div>
+        <div class="gallery reveal">
+          <figure><img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=80" alt="Editorial fashion portrait" loading="lazy"><figcaption>Womenswear</figcaption></figure>
+          <figure><img src="https://images.unsplash.com/photo-1492707892479-7bc8d5a4ee93?auto=format&fit=crop&w=800&q=80" alt="Man in a structured jacket" loading="lazy"><figcaption>Menswear</figcaption></figure>
+          <figure><img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=800&q=80" alt="Clothing rail with neutral garments" loading="lazy"><figcaption>Essentials</figcaption></figure>
+          <figure><img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80" alt="Shopper carrying bags" loading="lazy"><figcaption>New In</figcaption></figure>
+          <figure><img src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=800&q=80" alt="Folded knitwear" loading="lazy"><figcaption>Knitwear</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta-band">
+      <div class="cta-band__bg" style="background-image:url('https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=1800&q=70')"></div>
+      <div class="container reveal">
+        <span class="eyebrow" style="color:#a5a5a5">Membership is free</span>
+        <h2>Your first stamp is one purchase away.</h2>
+        <p>Join the BONFREE-HUB Loyalty Club today and start earning on your very next visit.</p>
+        <div class="hero__actions">
+          <a href="register.html" class="btn btn-light">Join Now</a>
+          <a href="login.html" class="btn btn-ghost-light">Member Login</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+</body>
+</html>

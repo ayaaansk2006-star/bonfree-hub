@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — BONFREE-HUB Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="../css/customer.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/analytics.js"></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div id="analytics" style="display:grid;gap:var(--space-6)">
+      <div class="page-actions"><p class="muted">Figures use the store time zone from Settings.</p>
+        <label class="visually-hidden" for="range">Period</label>
+        <select id="range" class="dt-filter"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select>
+      </div>
+      <div class="stat-grid" id="kpis"></div>
+      <div class="two-col--even two-col">
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Daily registrations</h2><p class="a-card__sub">New customers per day</p></div></div><div data-chart="registrations"></div></section>
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Customer growth</h2><p class="a-card__sub">Total customers by month, last 12 months</p></div></div><div data-chart="growth"></div></section>
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Stamps awarded</h2><p class="a-card__sub">Stamps per day</p></div></div><div data-chart="stamps"></div></section>
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Rewards redeemed</h2><p class="a-card__sub">Redemptions per day</p></div></div><div data-chart="redeemed"></div></section>
+      </div>
+      <div class="two-col">
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Most active customers</h2><p class="a-card__sub">By stamps in the period</p></div><a class="link-underline" href="reports.html?report=top_customers" style="font-size:.85rem">Full report</a></div>
+          <div class="dt-wrap"><table class="dt"><thead><tr><th>#</th><th>Customer</th><th style="text-align:right">Visits</th><th style="text-align:right">Stamps</th><th style="text-align:right">Spend</th></tr></thead><tbody id="top-customers"></tbody></table></div></section>
+        <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Purchase frequency</h2><p class="a-card__sub">Customers by number of purchases in the period</p></div></div><div data-chart="frequency"></div></section>
+      </div>
+      <section class="a-card"><div class="a-card__head"><div><h2 class="a-card__title">Loyalty programme performance</h2><p class="a-card__sub">All-time</p></div></div>
+        <div class="dt-wrap"><table class="dt"><thead><tr><th>Programme</th><th>Status</th><th style="text-align:right">Cards</th><th style="text-align:right">Completed</th><th style="text-align:right">Stamps</th><th style="text-align:right">Unlocked</th><th style="text-align:right">Redeemed</th><th style="text-align:right">Qualifying purchases</th></tr></thead><tbody id="programme-perf"></tbody></table></div></section>
+    </div>
+  </div>
+</body>
+</html>

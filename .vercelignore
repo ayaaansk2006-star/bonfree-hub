@@ -1,0 +1,6 @@
+supabase/
+README.md
+SETUP.md
+.env
+.env.*
+.vercel/

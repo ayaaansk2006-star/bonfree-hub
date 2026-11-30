@@ -1,0 +1,83 @@
+/* ==========================================================================
+   BONFREE-HUB — Responsive overrides (load this file LAST)
+   Breakpoints: 1100px (small laptop + mobile nav), 900px (tablet), 600px (mobile)
+   ========================================================================== */
+
+@media (max-width: 1100px) {
+  /* Mobile nav: links become a full-screen overlay */
+  .nav-toggle { display: block; z-index: 2; }
+  .nav-links {
+    position: fixed; inset: 0; z-index: 1;
+    flex-direction: column; justify-content: center; gap: var(--space-5);
+    background: var(--black); color: var(--white);
+    opacity: 0; visibility: hidden; transition: opacity 0.4s var(--ease), visibility 0.4s;
+  }
+  .nav-links a { font-family: var(--font-display); font-size: 2rem; letter-spacing: 0.04em; text-transform: none; font-weight: 400; }
+  .nav-links .nav-mobile-only { display: inline-flex; }
+  .nav-open .nav-links { opacity: 1; visibility: visible; }
+  .nav-open .site-header, .nav-open .site-header.is-scrolled { color: var(--white); background: transparent; border-color: transparent; }
+  .nav-actions .btn { display: none; }
+  .nav-open .logo { position: relative; z-index: 2; }
+
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .steps { grid-template-columns: repeat(2, 1fr); }
+  .step:nth-child(2) { border-right: 0; margin-right: 0; }
+  .step:nth-child(-n+2) { border-bottom: 1px solid var(--mist); }
+  .tiles { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 900px) {
+  :root { --header-h: 66px; }
+  .section { padding: var(--space-9) 0; }
+
+  .hero__content { grid-template-columns: 1fr; }
+  .hero__aside { justify-self: start; border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.25); padding-top: var(--space-5); }
+
+  .grid-3, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .split, .loyalty-showcase, .contact-grid { grid-template-columns: 1fr; gap: var(--space-7); }
+  .split--reverse .split__media { order: 0; }
+  .split__caption { right: var(--space-4); }
+  .l-card--tilt { transform: none; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 240px 240px 240px; }
+  .gallery figure:first-child { grid-column: span 2; grid-row: auto; }
+
+  .auth { grid-template-columns: 1fr; }
+  .auth__media { min-height: 240px; padding: var(--space-6); }
+  .auth__quote { font-size: 1.7rem; }
+  .auth__panel { padding: var(--space-7) var(--space-5); }
+
+  .dash-grid, .profile-grid { grid-template-columns: 1fr; }
+}
+
+/* Hide mobile-only nav items on desktop */
+@media (min-width: 1101px) {
+  .nav-links .nav-mobile-only { display: none; }
+}
+
+@media (max-width: 600px) {
+  .container { padding: 0 var(--space-5); }
+  .section { padding: var(--space-8) 0; }
+  .grid-2, .grid-3, .grid-4, .form-row { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: 1fr; }
+  .step { border-right: 0; margin-right: 0; border-bottom: 1px solid var(--mist); padding-right: 0; }
+  .section--dark .step { border-bottom-color: #2a2a2a; }
+  .footer-grid { grid-template-columns: 1fr; gap: var(--space-6); }
+  .footer-bottom { flex-direction: column; }
+  .hero__actions .btn { flex: 1 1 100%; }
+  .hero__content { padding-bottom: var(--space-8); }
+  .split__caption { position: static; max-width: none; margin-top: calc(var(--space-6) * -1); margin-left: var(--space-5); margin-right: var(--space-5); position: relative; }
+  .gallery { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: 260px; }
+  .gallery figure:first-child { grid-column: auto; }
+
+  .l-card { padding: var(--space-5); aspect-ratio: auto; min-height: 220px; gap: var(--space-5); }
+  .stamps { gap: 8px; }
+
+  .tiles { grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+  .tile { padding: var(--space-4); }
+  .tile__value { font-size: 2rem; }
+  .panel { padding: var(--space-5); }
+  .contact-form-card { padding: var(--space-5); }
+  .next-reward { flex-direction: column; text-align: center; }
+  .toast-region { left: var(--space-4); right: var(--space-4); bottom: var(--space-4); max-width: none; }
+}

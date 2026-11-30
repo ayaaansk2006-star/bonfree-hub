@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — BONFREE-HUB Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0a0a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="../css/customer.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/settings.js"></script>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div class="two-col">
+      <section class="a-card" id="store-settings">
+        <div class="a-card__head"><div><h2 class="a-card__title">Store settings</h2><p class="a-card__sub">Shown on the website and used for reports.</p></div></div>
+        <form id="settings-form" class="form" novalidate><div class="form-status" hidden></div>
+          <div class="form-grid">
+            <div class="field"><label for="s-name">Store name</label><input id="s-name" name="store_name" maxlength="60"><p class="field__error"></p></div>
+            <div class="field"><label for="s-cur">Currency (ISO code)</label><input id="s-cur" name="currency" maxlength="3" placeholder="INR"><p class="field__error"></p></div>
+            <div class="field"><label for="s-tz">Time zone</label><input id="s-tz" name="timezone" maxlength="60" placeholder="Europe/London"><p class="field__error"></p></div>
+            <div class="field"><label for="s-email">Contact email</label><input id="s-email" name="contact_email" type="email" maxlength="254"><p class="field__error"></p></div>
+            <div class="field"><label for="s-phone">Contact phone</label><input id="s-phone" name="contact_phone" maxlength="30"></div>
+            <div class="field"><label for="s-hours">Opening hours</label><input id="s-hours" name="opening_hours" maxlength="120"></div>
+            <div class="field field--full"><label for="s-addr">Address</label><input id="s-addr" name="address" maxlength="200"></div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Save settings</button>
+        </form>
+      </section>
+      <div style="display:grid;gap:var(--space-5);align-content:start">
+        <section class="a-card">
+          <div class="a-card__head"><h2 class="a-card__title">My password</h2></div>
+          <form id="password-form" class="form" novalidate><div class="form-status" hidden></div>
+            <div class="field"><label for="sp-pass">New password</label><div class="input-wrap"><input id="sp-pass" name="password" type="password" autocomplete="new-password" maxlength="72"><button type="button" class="toggle-pass" aria-label="Show password"></button></div><p class="field__error"></p></div>
+            <div class="field"><label for="sp-conf">Confirm password</label><div class="input-wrap"><input id="sp-conf" name="confirm_password" type="password" autocomplete="new-password" maxlength="72"><button type="button" class="toggle-pass" aria-label="Show password"></button></div><p class="field__error"></p></div>
+            <button type="submit" class="btn btn-primary btn-sm">Update password</button>
+          </form>
+        </section>
+        <section class="a-card">
+          <div class="a-card__head"><h2 class="a-card__title">System</h2></div>
+          <dl class="kv" id="system-info"></dl>
+        </section>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

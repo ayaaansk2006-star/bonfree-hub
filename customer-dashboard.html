@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Loyalty Card — BONFREE-HUB</title>
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/customer.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/auth.js"></script>
+  <script defer src="js/loyalty.js"></script>
+  <script defer src="js/qr-generator.js"></script>
+  <script defer src="js/customer.js"></script>
+</head>
+<body data-page="dashboard">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header"></header>
+
+  <main id="main" class="dash">
+    <div class="container" id="dashboard">
+
+      <!-- Shown ONLY when Supabase is not configured -->
+      <div class="notice notice--warning demo-banner" id="demo-banner" hidden role="status">
+        <div><strong>DEMO MODE — sample data.</strong> Supabase is not connected yet, so everything below is example data for design review. Nothing here is real and nothing is saved.</div>
+      </div>
+      <div class="notice notice--error demo-banner" id="dash-error" hidden role="alert"></div>
+      <div class="notice notice--dark demo-banner" id="staff-note" hidden>
+        <div><strong>You're signed in with a staff account.</strong> Staff accounts don't collect stamps. <a href="admin/dashboard.html" style="text-decoration:underline">Open the admin panel →</a></div>
+      </div>
+
+      <!-- Welcome -->
+      <div class="dash-head">
+        <div>
+          <span class="eyebrow" id="dash-member-since">Loading…</span>
+          <h1 id="dash-greeting">Welcome</h1>
+          <p class="muted" style="margin:0"><span id="dash-name">—</span> · Membership ID <strong data-membership-id>—</strong></p>
+        </div>
+        <div class="dash-head__meta">
+          <button class="btn btn-outline btn-sm" id="dash-refresh" type="button">Refresh</button>
+          <button class="btn btn-primary btn-sm" id="qr-open" type="button"><span data-icon="qr" style="width:16px;height:16px;display:inline-block"></span> Show QR</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="dash-tabs" role="tablist" aria-label="Dashboard sections">
+        <button class="dash-tab" role="tab" data-tab="overview" aria-controls="panel-overview">My Card</button>
+        <button class="dash-tab" role="tab" data-tab="rewards" aria-controls="panel-rewards">Rewards <span class="tab-count" id="rewards-count"></span></button>
+        <button class="dash-tab" role="tab" data-tab="history" aria-controls="panel-history">History</button>
+        <button class="dash-tab" role="tab" data-tab="surveys" aria-controls="panel-surveys">Feedback <span class="tab-count" id="surveys-count"></span></button>
+        <button class="dash-tab" role="tab" data-tab="profile" aria-controls="panel-profile">Profile</button>
+      </div>
+
+      <!-- ============ OVERVIEW ============ -->
+      <section class="dash-panel" id="panel-overview" role="tabpanel">
+        <div class="dash-grid">
+          <div>
+            <div id="loyalty-card" class="reveal"></div>
+            <div class="panel reveal" style="margin-top:var(--space-5)">
+              <div class="panel__head"><h2 class="panel__title">Card progress</h2></div>
+              <div class="progress"><div class="progress__bar" id="card-progress" data-progress="0"></div></div>
+              <div class="progress-meta"><span id="card-progress-left">—</span><span id="card-progress-right">0%</span></div>
+              <p class="muted" id="programme-rule" style="font-size:.85rem;margin:var(--space-3) 0 0"></p>
+            </div>
+          </div>
+
+          <div class="panel qr-panel reveal reveal-delay-1">
+            <span class="eyebrow" style="margin:0">Scan at the till</span>
+            <div class="qr-box" id="qr-code" aria-label="Your membership QR code"></div>
+            <div class="membership-id" data-membership-id>—</div>
+            <p class="muted">Show this code to staff after a qualifying purchase to collect your stamps.</p>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <div class="tile tile--dark reveal"><div class="tile__label">Total stamps</div><div class="tile__value" id="tile-total">0</div><div class="tile__sub">All-time collected</div></div>
+          <div class="tile reveal reveal-delay-1"><div class="tile__label">Current card</div><div class="tile__value" id="tile-current">0</div><div class="tile__sub" id="tile-current-sub">—</div></div>
+          <div class="tile reveal reveal-delay-2"><div class="tile__label">Remaining</div><div class="tile__value" id="tile-remaining">0</div><div class="tile__sub">Until card complete</div></div>
+          <div class="tile reveal reveal-delay-3"><div class="tile__label">Completed cards</div><div class="tile__value" id="tile-completed">0</div><div class="tile__sub">Cards finished</div></div>
+        </div>
+
+        <div class="panel reveal">
+          <div class="panel__head">
+            <h2 class="panel__title">Next available reward</h2>
+            <a href="#rewards" class="link-underline" data-goto-tab="rewards" style="font-size:.85rem">View all rewards</a>
+          </div>
+          <div class="next-reward">
+            <div class="next-reward__ring">
+              <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="ring-bg" cx="50" cy="50" r="44"/><circle class="ring-fg" id="next-ring" cx="50" cy="50" r="44"/></svg>
+              <span id="next-ring-num">—</span>
+            </div>
+            <div>
+              <h3 id="next-reward-title" style="margin-bottom:4px">—</h3>
+              <p class="muted" id="next-reward-desc" style="margin-bottom:4px"></p>
+              <strong id="next-reward-need" style="font-size:.9rem">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div id="offers-section" hidden style="margin-top:var(--space-6)">
+          <div class="panel__head"><h2 class="panel__title">Member offers</h2></div>
+          <div class="reward-list" id="offers"></div>
+        </div>
+      </section>
+
+      <!-- ============ REWARDS ============ -->
+      <section class="dash-panel" id="panel-rewards" role="tabpanel" hidden>
+        <div class="panel__head"><h2 class="panel__title">Ready to redeem</h2></div>
+        <div class="reward-list" id="my-rewards" style="margin-bottom:var(--space-7)"></div>
+
+        <div class="panel__head"><h2 class="panel__title">Reward tiers</h2></div>
+        <div class="reward-list" id="reward-tiers" style="margin-bottom:var(--space-7)"></div>
+
+        <div class="panel__head"><h2 class="panel__title">Reward history</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Reward</th><th>Voucher</th><th>Unlocked</th><th>Redeemed</th><th>Status</th></tr></thead>
+            <tbody id="reward-history"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ HISTORY ============ -->
+      <section class="dash-panel" id="panel-history" role="tabpanel" hidden>
+        <div class="panel__head"><h2 class="panel__title">Stamp transactions</h2></div>
+        <div class="table-wrap" style="margin-bottom:var(--space-7)">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Purchase ref.</th><th class="num">Amount</th><th class="num">Stamps</th><th>Status</th></tr></thead>
+            <tbody id="stamp-history"></tbody>
+          </table>
+        </div>
+
+        <div class="panel__head"><h2 class="panel__title">Purchase history</h2></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Date</th><th>Purchase ref.</th><th class="num">Amount</th><th>Loyalty</th></tr></thead>
+            <tbody id="purchase-history"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ SURVEYS ============ -->
+      <section class="dash-panel" id="panel-surveys" role="tabpanel" hidden>
+        <div class="panel__head"><h2 class="panel__title">Share your feedback</h2></div>
+        <div id="survey-list"></div>
+      </section>
+
+      <!-- ============ PROFILE ============ -->
+      <section class="dash-panel" id="panel-profile" role="tabpanel" hidden>
+        <div class="profile-grid">
+          <div class="panel">
+            <div class="panel__head"><h2 class="panel__title">My details</h2></div>
+            <form id="profile-form" class="form" novalidate>
+              <div class="form-status" hidden></div>
+              <div class="field">
+                <label for="p-name">Full name</label>
+                <input id="p-name" name="full_name" type="text" autocomplete="name" maxlength="80" required>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label for="p-phone">Mobile number</label>
+                <input id="p-phone" name="phone" type="tel" autocomplete="tel" maxlength="20" required>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label for="p-dob">Date of birth</label>
+                <input id="p-dob" name="date_of_birth" type="date" autocomplete="bday">
+                <p class="field__hint" id="dob-hint"></p>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label class="check"><input type="checkbox" name="marketing_opt_in"><span>Send me member offers and new-season news by email.</span></label>
+              </div>
+              <div class="field">
+                <label for="p-email">Email address</label>
+                <input id="p-email" name="email" type="email" readonly aria-readonly="true">
+                <p class="field__hint">To change your email, please contact the store.</p>
+              </div>
+              <div class="field">
+                <label>Membership ID</label>
+                <input type="text" class="input" readonly data-membership-id-input aria-readonly="true">
+              </div>
+              <button type="submit" class="btn btn-primary">Save Changes</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel__head"><h2 class="panel__title">Change password</h2></div>
+            <form id="password-form" class="form" novalidate>
+              <div class="form-status" hidden></div>
+              <div class="field">
+                <label for="cp-password">New password</label>
+                <div class="input-wrap">
+                  <input id="cp-password" name="password" type="password" autocomplete="new-password" maxlength="72" required>
+                  <button type="button" class="toggle-pass" aria-label="Show password"></button>
+                </div>
+                <p class="field__hint">At least 8 characters, including a letter and a number.</p>
+                <p class="field__error"></p>
+              </div>
+              <div class="field">
+                <label for="cp-confirm">Confirm new password</label>
+                <div class="input-wrap">
+                  <input id="cp-confirm" name="confirm_password" type="password" autocomplete="new-password" maxlength="72" required>
+                  <button type="button" class="toggle-pass" aria-label="Show password"></button>
+                </div>
+                <p class="field__error"></p>
+              </div>
+              <button type="submit" class="btn btn-primary">Update Password</button>
+            </form>
+            <hr class="divider">
+            <button type="button" class="btn btn-outline btn-block" data-action="logout">Sign Out</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Full-screen QR for scanning at the till -->
+  <div class="modal" id="qr-modal" hidden role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal__box">
+      <button class="modal__close" type="button" aria-label="Close">&times;</button>
+      <span class="eyebrow" id="qr-modal-title">BONFREE-HUB Member</span>
+      <div class="qr-box qr-box--lg" id="qr-code-lg"></div>
+      <div class="membership-id" data-membership-id>—</div>
+      <p class="muted" style="font-size:.85rem;margin-top:var(--space-3)">Turn your screen brightness up for faster scanning.</p>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+</body>
+</html>

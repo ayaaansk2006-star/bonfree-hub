@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join the Loyalty Club — BONFREE-HUB</title>
+  <meta name="description" content="Create your free BONFREE-HUB Loyalty Club membership.">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/auth.js"></script>
+</head>
+<body data-page="register">
+  <a class="skip-link" href="#main">Skip to form</a>
+
+  <div class="auth">
+    <aside class="auth__media">
+      <img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1400&q=80" alt="">
+      <a class="logo" href="index.html">BONFREE<span>-HUB</span></a>
+      <p class="auth__quote">Your wardrobe, rewarded.<small>Free membership · Digital stamp card</small></p>
+    </aside>
+
+    <main class="auth__panel" id="main">
+      <div class="auth__form-wrap">
+        <a href="index.html" class="auth__back"><span data-icon="back"></span> Back to home</a>
+        <span class="eyebrow">Loyalty Club</span>
+        <h1>Join now.</h1>
+        <p class="auth__intro">Create your account to receive your membership ID and digital loyalty card.</p>
+
+        <form id="register-form" class="form" novalidate>
+          <div class="form-status" hidden></div>
+
+          <div class="field">
+            <label for="r-name">Full name<span class="req">*</span></label>
+            <input id="r-name" name="full_name" type="text" autocomplete="name" maxlength="80" required>
+            <p class="field__error" aria-live="polite"></p>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="r-phone">Mobile number<span class="req">*</span></label>
+              <input id="r-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="+91 98765 43210" required>
+              <p class="field__error" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="r-email">Email address<span class="req">*</span></label>
+              <input id="r-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+              <p class="field__error" aria-live="polite"></p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="r-password">Password<span class="req">*</span></label>
+            <div class="input-wrap">
+              <input id="r-password" name="password" type="password" autocomplete="new-password" maxlength="72" required aria-describedby="r-pass-hint">
+              <button type="button" class="toggle-pass" aria-label="Show password"></button>
+            </div>
+            <div class="strength" data-score="0" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <p class="field__hint" id="r-pass-hint">At least 8 characters, including a letter and a number.</p>
+            <p class="field__error" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label for="r-confirm">Confirm password<span class="req">*</span></label>
+            <div class="input-wrap">
+              <input id="r-confirm" name="confirm_password" type="password" autocomplete="new-password" maxlength="72" required>
+              <button type="button" class="toggle-pass" aria-label="Show password"></button>
+            </div>
+            <p class="field__error" aria-live="polite"></p>
+          </div>
+
+          <div class="field">
+            <label class="check">
+              <input type="checkbox" name="terms" required>
+              <span>I agree to the <a href="terms.html" target="_blank">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span>
+            </label>
+            <p class="field__error" aria-live="polite"></p>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Membership</button>
+        </form>
+
+        <p class="auth__switch">Already a member? <a href="login.html">Sign in</a></p>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
