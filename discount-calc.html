@@ -155,6 +155,7 @@
         return;
       }
 
+      var curr = (rules && rules.currency) || "₹";
       var tiers = (rules && rules.tiers) || [];
       var disc = tiers.length ? getDiscount(tiers, raw) : 0;
       var saving = parseFloat((raw * disc / 100).toFixed(2));
