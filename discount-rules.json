@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "currency": "₹",
+  "greeting": "Hi! Enter your purchase amount and I'll check if you get a discount 🎉",
+  "tiers": [
+    { "min": 500,  "discount": 10 },
+    { "min": 1000, "discount": 20 }
+  ]
+}

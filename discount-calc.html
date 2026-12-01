@@ -118,15 +118,8 @@
   <script>
   (function () {
     var STORAGE_KEY = "bf_discount_rules";
-
-    function loadRules() {
-      try {
-        var r = JSON.parse(localStorage.getItem(STORAGE_KEY));
-        if (r && r.tiers && r.tiers.length) return r;
-      } catch (e) {}
-      // Default tiers — admin can override via Discount AI page
-      return { enabled: true, currency: "₹", tiers: [{ min: 500, discount: 10 }, { min: 1000, discount: 20 }] };
-    }
+    var DEFAULT_RULES = { enabled: true, currency: "₹", tiers: [{ min: 500, discount: 10 }, { min: 1000, discount: 20 }] };
+    var rules = DEFAULT_RULES;
 
     function getDiscount(tiers, amount) {
       var sorted = tiers.slice().sort(function (a, b) { return b.min - a.min; });
@@ -138,9 +131,22 @@
 
     function esc(s) { return String(s).replace(/[&<>"']/g, function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
 
-    var rules = loadRules();
-    var curr = (rules && rules.currency) || "₹";
-    document.getElementById("currency-prefix").textContent = curr;
+    function applyRules(r) {
+      rules = r;
+      document.getElementById("currency-prefix").textContent = rules.currency || "₹";
+    }
+
+    // 1. Try localStorage first (admin on same device)
+    try {
+      var ls = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (ls && ls.tiers && ls.tiers.length) { applyRules(ls); }
+    } catch(e) {}
+
+    // 2. Always fetch the deployed JSON (works across all devices)
+    fetch("/discount-rules.json?v=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(r){ if (r && r.tiers && r.tiers.length) applyRules(r); })
+      .catch(function(){});
 
     document.getElementById("calc-btn").addEventListener("click", function () {
       var raw = parseFloat(document.getElementById("amount-input").value);

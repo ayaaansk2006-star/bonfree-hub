@@ -8,12 +8,18 @@
 
   var STORAGE_KEY = "bf_discount_rules";
 
-  function loadRules() {
+  function loadRules(cb) {
+    var def = { enabled: true, currency: "₹", greeting: "Hi! Enter your purchase amount and I'll check if you get a discount 🎉", tiers: [{ min: 500, discount: 10 }, { min: 1000, discount: 20 }] };
+    // Try localStorage first
     try {
-      var r = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (r && r.tiers && r.tiers.length) return r;
-    } catch (e) {}
-    return { enabled: true, currency: "₹", greeting: "Hi! Enter your purchase amount and I'll check if you get a discount 🎉", tiers: [{ min: 500, discount: 10 }, { min: 1000, discount: 20 }] };
+      var ls = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (ls && ls.tiers && ls.tiers.length) def = ls;
+    } catch(e) {}
+    // Fetch deployed JSON (works for all customers on all devices)
+    fetch("/discount-rules.json?v=" + Date.now())
+      .then(function(r){ return r.json(); })
+      .then(function(r){ cb(r && r.tiers && r.tiers.length ? r : def); })
+      .catch(function(){ cb(def); });
   }
 
   function getDiscount(tiers, amount) {
@@ -25,7 +31,10 @@
   }
 
   function init() {
-    var rules = loadRules();
+    loadRules(function(rules) { startChat(rules); });
+  }
+
+  function startChat(rules) {
     if (!rules || !rules.enabled || !rules.tiers || rules.tiers.length === 0) return;
 
     var curr = rules.currency || "₹";
@@ -126,7 +135,7 @@
         });
       }
     });
-  }
+  }  // end startChat
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

@@ -121,7 +121,10 @@
           "<li><b>2</b><span>Read out or show the code above.</span></li>" +
           "<li><b>3</b><span>Your card opens here automatically — keep this page open.</span></li>" +
         "</ol>" +
-        '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" class="btn btn-outline" id="v-other">Use a different number</button></div>' +
+        '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">' +
+          '<button type="button" class="btn btn-outline" id="v-other">Use a different number</button>' +
+          '<a href="/discount-calc.html" class="btn btn-primary" style="text-decoration:none">💸 Check My Discount</a>' +
+        '</div>' +
       "</div>";
     root.querySelector("#v-other").addEventListener("click", async function () {
       await BF.card.forget();
