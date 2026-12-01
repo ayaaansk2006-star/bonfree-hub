@@ -29,6 +29,11 @@
       "permanent": false
     },
     {
+      "source": "/calc",
+      "destination": "/discount-calc.html",
+      "permanent": false
+    },
+    {
       "source": "/login.html",
       "destination": "/card.html",
       "permanent": true

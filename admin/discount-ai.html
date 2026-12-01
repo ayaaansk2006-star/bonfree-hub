@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Discount AI — BONFREE Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#B12E2A">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="../css/bf.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="../js/config.js"></script>
+  <script defer src="../js/supabase.js"></script>
+  <script defer src="../js/layout.js"></script>
+  <script defer src="../js/main.js"></script>
+  <script defer src="../js/auth.js"></script>
+  <script defer src="../js/card-core.js"></script>
+  <script defer src="../js/admin.js"></script>
+  <script defer src="../js/admin/discount-ai.js"></script>
+  <style>
+    .tier-row { display:grid; grid-template-columns:1fr 1fr auto; gap:var(--space-3); align-items:end; padding:var(--space-3) 0; border-bottom:1px dashed var(--line); }
+    .tier-row:last-child { border-bottom:none; }
+    .tier-row .field { margin:0; }
+    .tier-remove { background:none; border:2px solid var(--ink); border-radius:var(--radius); padding:0.45rem 0.8rem; cursor:pointer; color:var(--ink-2); font-weight:700; font-size:0.85rem; align-self:flex-end; transition:background 0.15s; }
+    .tier-remove:hover { background:var(--red); color:var(--white); border-color:var(--red); }
+    #tiers-list:empty::before { content:"No tiers yet. Add one below."; color:var(--stone); font-size:0.9rem; display:block; padding:var(--space-3) 0; }
+    .preview-box { background:var(--cream); border:2px solid var(--ink); border-radius:var(--radius); padding:var(--space-5); }
+    .preview-box h3 { margin:0 0 var(--space-3); font-size:1rem; }
+    .preview-out { font-size:1.4rem; font-weight:700; color:var(--red); }
+    .chatbot-toggle { display:flex; align-items:center; gap:var(--space-4); }
+    .toggle-switch { position:relative; width:46px; height:26px; }
+    .toggle-switch input { opacity:0; width:0; height:0; }
+    .toggle-track { position:absolute; cursor:pointer; inset:0; background:var(--line); border:2px solid var(--ink); border-radius:999px; transition:background 0.2s; }
+    .toggle-track::after { content:''; position:absolute; left:3px; top:3px; width:16px; height:16px; background:var(--white); border-radius:50%; transition:transform 0.2s; }
+    .toggle-switch input:checked + .toggle-track { background:var(--red); }
+    .toggle-switch input:checked + .toggle-track::after { transform:translateX(20px); }
+  </style>
+</head>
+<body class="admin">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="admin-app"></div>
+  <div id="admin-content">
+    <div class="two-col">
+
+      <!-- Left: configuration -->
+      <div style="display:grid;gap:var(--space-5);align-content:start">
+
+        <section class="a-card">
+          <div class="a-card__head">
+            <div>
+              <h2 class="a-card__title">Chatbot</h2>
+              <p class="a-card__sub">Show a floating discount chatbot on the customer card page.</p>
+            </div>
+          </div>
+          <div class="chatbot-toggle">
+            <label class="toggle-switch" for="chatbot-enabled">
+              <input type="checkbox" id="chatbot-enabled">
+              <span class="toggle-track"></span>
+            </label>
+            <span id="chatbot-label" style="font-weight:600">Disabled</span>
+          </div>
+          <div style="margin-top:var(--space-4)" class="field">
+            <label for="chatbot-greeting">Greeting message</label>
+            <input id="chatbot-greeting" maxlength="120" placeholder="Hi! Enter your purchase amount and I'll check if you get a discount 🎉">
+            <p class="field__hint">Shown as the bot's first message when the customer opens the chat.</p>
+          </div>
+          <div style="margin-top:var(--space-4)" class="field">
+            <label for="chatbot-currency">Currency symbol</label>
+            <input id="chatbot-currency" maxlength="5" placeholder="₹" style="max-width:80px">
+          </div>
+        </section>
+
+        <section class="a-card">
+          <div class="a-card__head">
+            <div>
+              <h2 class="a-card__title">Discount Tiers</h2>
+              <p class="a-card__sub">Set purchase amount thresholds and their discount percentages. Highest matching tier wins.</p>
+            </div>
+          </div>
+          <div id="tiers-list"></div>
+          <button type="button" class="btn btn-sm" id="add-tier" style="margin-top:var(--space-4)">+ Add tier</button>
+        </section>
+
+        <div style="display:flex;gap:var(--space-3)">
+          <button type="button" class="btn btn-primary" id="save-btn">Save rules</button>
+          <span id="save-status" style="align-self:center;font-size:0.85rem;color:var(--stone)"></span>
+        </div>
+      </div>
+
+      <!-- Right: live preview + info -->
+      <div style="display:grid;gap:var(--space-5);align-content:start">
+
+        <section class="a-card preview-box">
+          <h3>Live preview</h3>
+          <p style="font-size:0.85rem;color:var(--stone);margin-bottom:var(--space-3)">Type an amount to test your rules:</p>
+          <div class="field" style="margin:0 0 var(--space-3)">
+            <label for="preview-amount">Purchase amount</label>
+            <input id="preview-amount" type="number" min="0" placeholder="500">
+          </div>
+          <div id="preview-result" class="preview-out">—</div>
+        </section>
+
+        <section class="a-card">
+          <div class="a-card__head"><h2 class="a-card__title">How it works</h2></div>
+          <ul style="font-size:0.88rem;color:var(--ink-2);line-height:1.7;padding-left:var(--space-4)">
+            <li>Customer opens chat on their loyalty card page.</li>
+            <li>They type their purchase amount.</li>
+            <li>Bot checks all tiers — highest matching threshold wins.</li>
+            <li>Bot tells them their discount and shows a "Scan to Redeem" button.</li>
+            <li>No match = bot says no discount today.</li>
+          </ul>
+          <p style="font-size:0.85rem;color:var(--stone);margin-top:var(--space-3)">Rules are saved in the browser. For multi-device sync, ask your developer to store them in Supabase.</p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>

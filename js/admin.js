@@ -72,6 +72,7 @@ window.BF = window.BF || {};
     { key: "redemptions", label: "Redemptions",        href: "redemptions.html", icon: "redemptions", perm: "process_redemptions", badge: "pending" },
     { key: "purchases",   label: "Purchase Records",   href: "purchases.html",   icon: "purchases",   perm: ["award_stamps", "view_reports", "view_customers"] },
     { group: "Marketing" },
+    { key: "discount-ai", label: "Discount AI",          href: "discount-ai.html", icon: "plug",        perm: "manage_campaigns" },
     { key: "campaigns",   label: "Offers & Campaigns", href: "campaigns.html",   icon: "campaigns",   perm: "manage_campaigns" },
     { key: "content",     label: "Website Content",    href: "content.html",     icon: "content",     perm: "manage_content" },
     { key: "qr",          label: "Store QR Codes",     href: "qr-codes.html",    icon: "qr",          perm: null },

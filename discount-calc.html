@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Discount Calculator — BONFREE</title>
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#FBF7F0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Space Grotesk', sans-serif;
+      background: #FBF7F0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+      color: #111;
+    }
+    .brand { margin-bottom: 28px; text-align: center; }
+    .brand h1 { font-family: 'Anton', sans-serif; font-size: 2.4rem; letter-spacing: 0.04em; color: #B12E2A; }
+    .brand p { font-size: 0.85rem; color: #666; margin-top: 2px; }
+
+    .card {
+      width: 100%; max-width: 420px;
+      background: #fff;
+      border: 2.5px solid #111;
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 #111;
+      padding: 28px 24px;
+    }
+    .card + .card { margin-top: 20px; }
+
+    .card__title { font-size: 1.1rem; font-weight: 700; margin-bottom: 18px; }
+
+    .input-group { display: flex; align-items: center; border: 2px solid #111; border-radius: 10px; overflow: hidden; }
+    .input-prefix { background: #111; color: #fff; padding: 0 14px; font-size: 1.1rem; font-weight: 700; height: 52px; display: flex; align-items: center; }
+    #amount-input {
+      flex: 1; border: none; outline: none; font-size: 1.5rem; font-weight: 700;
+      font-family: 'Space Grotesk', sans-serif;
+      padding: 0 16px; height: 52px; background: transparent; color: #111;
+    }
+    #amount-input::placeholder { color: #bbb; }
+
+    .calc-btn {
+      width: 100%; margin-top: 16px;
+      background: #B12E2A; color: #fff;
+      border: 2.5px solid #111; border-radius: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem; font-weight: 700;
+      padding: 14px; cursor: pointer;
+      box-shadow: 3px 3px 0 #111;
+      transition: transform .1s, box-shadow .1s;
+    }
+    .calc-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #111; }
+    .calc-btn:hover { background: #8e1f1c; }
+
+    /* Result breakdown */
+    #result-card { display: none; }
+    .breakdown { display: grid; gap: 10px; margin-bottom: 20px; }
+    .breakdown-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.95rem; }
+    .breakdown-row.total { border-top: 2px dashed #111; padding-top: 12px; margin-top: 4px; font-size: 1.2rem; font-weight: 700; }
+    .breakdown-row.total .val { color: #B12E2A; font-size: 1.4rem; }
+    .tag { display: inline-block; background: #2a7a2a; color: #fff; border-radius: 999px; font-size: 0.75rem; font-weight: 700; padding: 2px 10px; }
+    .tag.red { background: #B12E2A; }
+
+    /* QR section */
+    .qr-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    #qr-box { border: 2.5px solid #111; border-radius: 10px; padding: 12px; background: #fff; }
+    #qr-box canvas, #qr-box img { display: block; }
+    .qr-label { font-size: 0.8rem; color: #666; text-align: center; line-height: 1.5; }
+    .qr-label strong { color: #111; }
+
+    /* Reset */
+    .reset-link { display: block; text-align: center; margin-top: 20px; font-size: 0.85rem; color: #B12E2A; cursor: pointer; font-weight: 600; text-decoration: underline; }
+
+    /* No discount state */
+    .no-disc { text-align: center; padding: 12px 0; }
+    .no-disc p { font-size: 1rem; color: #555; margin-bottom: 6px; }
+    .no-disc small { color: #999; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+  <div class="brand">
+    <h1>BONFREE</h1>
+    <p>Discount Calculator</p>
+  </div>
+
+  <!-- Step 1: Enter amount -->
+  <div class="card" id="calc-card">
+    <p class="card__title">Enter purchase amount</p>
+    <div class="input-group">
+      <span class="input-prefix" id="currency-prefix">₹</span>
+      <input id="amount-input" type="number" min="0" inputmode="decimal" placeholder="0" autocomplete="off">
+    </div>
+    <button class="calc-btn" id="calc-btn">Check My Discount →</button>
+  </div>
+
+  <!-- Step 2: Result + QR -->
+  <div class="card" id="result-card" style="display:none">
+    <p class="card__title">Your Discount</p>
+    <div class="breakdown" id="breakdown"></div>
+    <div class="qr-wrap" id="qr-wrap" style="display:none">
+      <div id="qr-box"></div>
+      <p class="qr-label">Show this QR to staff<br><strong>They'll scan it to apply your discount</strong></p>
+    </div>
+    <a class="reset-link" id="reset-link">← Calculate again</a>
+  </div>
+
+  <script>
+  (function () {
+    var STORAGE_KEY = "bf_discount_rules";
+
+    function loadRules() {
+      try {
+        var r = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (r && r.tiers && r.tiers.length) return r;
+      } catch (e) {}
+      // Default tiers — admin can override via Discount AI page
+      return { enabled: true, currency: "₹", tiers: [{ min: 500, discount: 10 }, { min: 1000, discount: 20 }] };
+    }
+
+    function getDiscount(tiers, amount) {
+      var sorted = tiers.slice().sort(function (a, b) { return b.min - a.min; });
+      for (var i = 0; i < sorted.length; i++) {
+        if (amount >= sorted[i].min) return sorted[i].discount;
+      }
+      return 0;
+    }
+
+    function esc(s) { return String(s).replace(/[&<>"']/g, function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
+
+    var rules = loadRules();
+    var curr = (rules && rules.currency) || "₹";
+    document.getElementById("currency-prefix").textContent = curr;
+
+    document.getElementById("calc-btn").addEventListener("click", function () {
+      var raw = parseFloat(document.getElementById("amount-input").value);
+      if (!raw || raw <= 0) {
+        document.getElementById("amount-input").focus();
+        return;
+      }
+
+      var tiers = (rules && rules.tiers) || [];
+      var disc = tiers.length ? getDiscount(tiers, raw) : 0;
+      var saving = parseFloat((raw * disc / 100).toFixed(2));
+      var final = parseFloat((raw - saving).toFixed(2));
+      var ts = Date.now();
+      var ref = "BF-" + ts.toString(36).toUpperCase().slice(-6);
+
+      var bd = document.getElementById("breakdown");
+      if (disc > 0) {
+        bd.innerHTML =
+          '<div class="breakdown-row"><span>Original price</span><span>' + curr + raw.toLocaleString() + '</span></div>' +
+          '<div class="breakdown-row"><span>Discount <span class="tag">' + disc + '% off</span></span><span style="color:#2a7a2a">− ' + curr + saving.toLocaleString() + '</span></div>' +
+          '<div class="breakdown-row total"><span>You pay</span><span class="val">' + curr + final.toLocaleString() + '</span></div>';
+      } else {
+        var minTier = tiers.slice().sort(function(a,b){return a.min-b.min;})[0];
+        var hint = minTier ? "Discounts start from " + curr + minTier.min.toLocaleString() : "No discount tiers configured.";
+        bd.innerHTML =
+          '<div class="no-disc"><p>No discount for ' + curr + raw.toLocaleString() + '</p><small>' + esc(hint) + '</small></div>';
+      }
+
+      // Build QR payload
+      var payload = JSON.stringify({
+        ref: ref,
+        amount: raw,
+        disc: disc,
+        saving: saving,
+        final: final,
+        curr: curr,
+        ts: ts
+      });
+
+      // Show result first
+      document.getElementById("calc-card").style.display = "none";
+      document.getElementById("result-card").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      // Only show QR when there is a discount
+      if (disc > 0) {
+        document.getElementById("qr-wrap").style.display = "flex";
+        try {
+          var qr = qrcode(0, "M");
+          qr.addData(payload);
+          qr.make();
+          var qrBox = document.getElementById("qr-box");
+          qrBox.innerHTML = qr.createSvgTag(4, 4);
+          var svg = qrBox.querySelector("svg");
+          if (svg) { svg.style.cssText = "width:200px;height:200px;border-radius:6px;display:block"; }
+        } catch (e) {
+          document.getElementById("qr-box").innerHTML = '<p style="color:#999;font-size:0.8rem;padding:8px">QR unavailable</p>';
+        }
+      } else {
+        document.getElementById("qr-wrap").style.display = "none";
+      }
+    });
+
+    document.getElementById("reset-link").addEventListener("click", function () {
+      document.getElementById("amount-input").value = "";
+      document.getElementById("result-card").style.display = "none";
+      document.getElementById("calc-card").style.display = "block";
+      document.getElementById("amount-input").focus();
+    });
+
+    // Allow Enter key
+    document.getElementById("amount-input").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") document.getElementById("calc-btn").click();
+    });
+
+    // Auto-fill from hash (e.g. #1000 from chatbot)
+    var hash = parseFloat(window.location.hash.replace("#", ""));
+    if (hash > 0) {
+      document.getElementById("amount-input").value = hash;
+      document.getElementById("calc-btn").click();
+    }
+  }());
+  </script>
+</body>
+</html>
