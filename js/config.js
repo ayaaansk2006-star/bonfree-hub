@@ -23,19 +23,18 @@ window.BF_CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlxcWJvemp1cmJncWNpdGFvdXl0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODk4ODAsImV4cCI6MjExMTQ2NTg4MH0.aTBm7KO3B4g42oFYvJgAxHcrAEEqdZHxyo80SWecl8s",
 
   // Business details shown in the header, footer and contact page.
-  // Edit these to match your real store.
   business: {
-    name: "BONFREE-HUB",
-    tagline: "Modern clothing. Rewarded.",
-    email: "hello@bonfree-hub.com",
-    phone: "+91 00000 00000",
-    address: "Your Store Address, Maharashtra, India",
-    hours: "Mon – Sat · 10:00 – 20:00",
+    name: "The Bornfree Hub",
+    tagline: "Streetwear. Rewarded.",
+    email: "bonfreehub@gmail.com",
+    phone: "+91 99676 00799",
+    address: "Shop No 6A, Dsilva Wadi, Next to Aarambh Photo Studio, Dahisar Bridge West, Mumbai – 400068",
+    hours: "Mon – Sun · 10:00 – 20:00",
     socials: {
-      instagram: "https://instagram.com/",
+      instagram: "https://www.instagram.com/the_bornfreehub/",
       facebook: "https://facebook.com/",
       tiktok: "https://tiktok.com/",
-      whatsapp: "https://wa.me/"
+      whatsapp: "https://chat.whatsapp.com/H6aQjFWqf9W0rBGhSoIaWN"
     }
   },
 
