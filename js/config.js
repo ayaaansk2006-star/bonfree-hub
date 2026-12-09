@@ -29,16 +29,20 @@ window.BF_CONFIG = {
     email: "bonfreehub@gmail.com",
     phone: "+91 99676 00799",
     address: "Shop No 6A, Dsilva Wadi, Next to Aarambh Photo Studio, Dahisar Bridge West, Mumbai – 400068",
-    hours: "Mon – Sun · 10:00 – 20:00",
+    hours: "Mon – Sun · 10:00 AM – 11:00 PM",
     socials: {
       instagram: "https://www.instagram.com/the_bornfreehub/",
       facebook: "https://facebook.com/",
       tiktok: "https://tiktok.com/",
-      whatsapp: "https://chat.whatsapp.com/H6aQjFWqf9W0rBGhSoIaWN"
+      whatsapp: "https://wa.me/919967600799"
     }
   },
 
   // Prefix used inside customer QR codes. The scanner (Phase 6) only accepts
   // codes that start with this prefix.
-  QR_PREFIX: "BONFREEHUB:MEMBER:"
+  QR_PREFIX: "BONFREEHUB:MEMBER:",
+
+  // Razorpay integration — fill in your Key ID from the Razorpay Dashboard
+  // (Settings → API Keys). Never put the Key Secret here.
+  RAZORPAY_KEY: ""
 };

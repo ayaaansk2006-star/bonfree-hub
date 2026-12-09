@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Orders — BONFREE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF7F0">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .mo-wrap{max-width:640px;margin:32px auto;padding:0 16px 80px}
+    .mo-wrap h1{font-family:var(--font-display);font-size:2rem;margin-bottom:24px}
+    .mo-card{border:2.5px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;padding:20px;margin-bottom:18px}
+    .mo-card-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+    .mo-ref{font-weight:900;font-size:1rem;color:#111}
+    .mo-date{font-size:.8rem;color:#766A62}
+    .mo-badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:.75rem;font-weight:800;border:2px solid #111}
+    .mo-badge.pending{background:#FFF3CD;color:#856404}
+    .mo-badge.fulfilled{background:#D1FAE5;color:#065F46}
+    .mo-items{margin-bottom:12px}
+    .mo-item-line{font-size:.88rem;padding:3px 0;color:#444}
+    .mo-total{font-weight:900;font-size:.95rem;color:#B12E2A;margin-bottom:12px}
+    .btn-reorder{padding:9px 18px;background:#FBF7F0;border:2.5px solid #111;border-radius:10px;font-weight:800;font-size:.88rem;cursor:pointer;box-shadow:3px 3px 0 #111;font-family:inherit}
+    .btn-reorder:hover{background:#e8e0d4}
+    .mo-empty{text-align:center;padding:60px 20px}
+    .mo-empty h2{font-family:var(--font-display);font-size:1.6rem;margin-bottom:12px}
+    .mo-empty a{display:inline-block;padding:12px 24px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:10px;font-weight:800;text-decoration:none;box-shadow:4px 4px 0 #111}
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/cart.js"></script>
+  <script defer src="js/my-orders.js"></script>
+</head>
+<body data-page="my-orders" class="no-bottom-nav">
+  <header id="site-header"></header>
+  <main id="main">
+    <div class="mo-wrap">
+      <h1>MY ORDERS</h1>
+      <div id="mo-list"></div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

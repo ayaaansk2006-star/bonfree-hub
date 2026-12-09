@@ -42,6 +42,9 @@ window.BF = window.BF || {};
       '<div class="drop-card__body">' + (d.category ? '<span class="drop-card__cat">' + esc(d.category) + "</span>" : "") +
         "<h3>" + esc(d.title) + "</h3>" + (d.subtitle ? "<p>" + esc(d.subtitle) + "</p>" : "") +
         '<div class="drop-card__foot"><span class="in-store">' + (upcoming ? "Coming soon" : "In store now") + "</span>" + (d.price_label ? "<span>" + esc(d.price_label) + "</span>" : "") + "</div>" +
+        (!upcoming && d.price_label
+          ? '<button class="btn-add-cart" data-id="' + esc(d.id) + '" data-title="' + esc(d.title) + '" data-price="' + esc(d.price_label) + '" data-image="' + esc(d.image_url || "") + '" data-action="pick-size">+ Add to Cart</button>'
+          : (!upcoming ? '<a class="btn-add-cart btn-add-cart--wa" href="https://wa.me/919967600799?text=' + encodeURIComponent("Hi! I'm interested in: " + d.title) + '" target="_blank" rel="noopener">💬 Ask on WhatsApp</a>' : "")) +
       "</div></article>";
   };
 

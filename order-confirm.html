@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Order Confirmed — BONFREE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF7F0">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .oc-wrap{max-width:540px;margin:40px auto;padding:0 16px 80px}
+    .oc-check{width:80px;height:80px;margin:0 auto 16px;border-radius:50%;background:#2a7a2a;display:flex;align-items:center;justify-content:center;animation:oc-pop .5s cubic-bezier(.4,0,.2,1) both}
+    @keyframes oc-pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+    .oc-check svg{width:40px;height:40px;stroke:#fff;stroke-width:3;fill:none}
+    .oc-check svg path{stroke-dasharray:40;stroke-dashoffset:40;animation:oc-draw .4s .3s linear forwards}
+    @keyframes oc-draw{to{stroke-dashoffset:0}}
+    .oc-heading{font-family:'Anton',sans-serif;font-size:2.4rem;text-align:center;margin-bottom:6px}
+    .oc-ref-label{text-align:center;color:#766A62;font-size:.9rem;margin-bottom:8px}
+    .oc-ref{display:block;text-align:center;background:#FBF7F0;border:2.5px solid #111;border-radius:10px;padding:10px 20px;font-weight:900;font-size:1.2rem;color:#B12E2A;letter-spacing:.08em;margin:0 auto 24px;width:fit-content;box-shadow:4px 4px 0 #111}
+    .oc-card{border:2.5px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;padding:20px;margin-bottom:18px}
+    .oc-card h2{font-size:.9rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;color:#111}
+    .oc-steps-list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+    .oc-steps-list li{display:flex;gap:12px;align-items:flex-start;font-size:.9rem}
+    .oc-step-num{background:#B12E2A;color:#fff;border-radius:50%;width:26px;height:26px;min-width:26px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.8rem}
+    .oc-item{display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #e0d9cf}
+    .oc-item:last-child{border-bottom:none}
+    .oc-item img{width:48px;height:48px;object-fit:cover;border-radius:8px;border:1.5px solid #111}
+    .oc-item__placeholder{width:48px;height:48px;background:#e8e0d4;border-radius:8px;border:1.5px solid #111}
+    .oc-item__name{font-weight:700;font-size:.85rem}
+    .oc-item__qty{font-size:.8rem;color:#766A62}
+    .oc-item__price{font-weight:800;font-size:.88rem;color:#B12E2A}
+    .oc-addr{font-size:.88rem;line-height:1.6;color:#444}
+    .oc-price-row{display:flex;justify-content:space-between;font-size:.92rem;padding:4px 0}
+    .oc-price-row.total{font-weight:900;border-top:2px solid #111;padding-top:10px;margin-top:4px;font-size:1rem}
+    .oc-btn-wa{display:block;padding:13px;background:#25D366;color:#fff;border:2.5px solid #111;border-radius:12px;font-weight:900;font-size:1rem;text-align:center;text-decoration:none;box-shadow:4px 4px 0 #111;margin-bottom:12px}
+    .oc-btn-shop{display:block;padding:13px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:12px;font-weight:900;font-size:1rem;text-align:center;text-decoration:none;box-shadow:4px 4px 0 #111;margin-bottom:12px}
+    .oc-btn-shop:hover{background:#7E1D1B}
+    .oc-link{display:block;text-align:center;font-size:.85rem;color:#2E536D;font-weight:600;text-decoration:none;margin-top:6px}
+    .oc-link:hover{text-decoration:underline}
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/order-confirm.js"></script>
+</head>
+<body data-page="confirm" class="no-bottom-nav">
+  <header id="site-header"></header>
+  <main id="main">
+    <div class="oc-wrap">
+      <div class="oc-check">
+        <svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+      </div>
+      <h1 class="oc-heading">ORDER CONFIRMED!</h1>
+      <p class="oc-ref-label">Your order reference:</p>
+      <div class="oc-ref" id="oc-ref">—</div>
+
+      <div class="oc-card">
+        <h2>What happens next</h2>
+        <ol class="oc-steps-list">
+          <li><span class="oc-step-num">①</span><span>We've received your order</span></li>
+          <li><span class="oc-step-num">②</span><span>Our team will prepare it</span></li>
+          <li><span class="oc-step-num">③</span><span>You'll be called before delivery</span></li>
+          <li><span class="oc-step-num">④</span><span>Pay when it arrives 🚪</span></li>
+        </ol>
+      </div>
+
+      <div class="oc-card" id="oc-items-card">
+        <h2>Items Ordered</h2>
+        <div id="oc-items"></div>
+      </div>
+
+      <div class="oc-card" id="oc-addr-card" style="display:none">
+        <h2>Delivery Address</h2>
+        <div class="oc-addr" id="oc-addr"></div>
+      </div>
+
+      <div class="oc-card" id="oc-price-card">
+        <h2>Price</h2>
+        <div id="oc-price"></div>
+      </div>
+
+      <a class="oc-btn-wa" id="oc-wa-btn" href="https://wa.me/919967600799" target="_blank" rel="noopener">📦 Track on WhatsApp</a>
+      <a class="oc-btn-shop" href="drops.html">Continue Shopping</a>
+      <a class="oc-link" href="my-orders.html">View My Orders →</a>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

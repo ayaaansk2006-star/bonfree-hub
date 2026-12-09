@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Your Cart — BONFREE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF7F0">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .cp-wrap{max-width:900px;margin:32px auto;padding:0 16px 80px;display:flex;gap:24px;align-items:flex-start}
+    .cp-left{flex:1;min-width:0}
+    .cp-heading{font-family:var(--font-display);font-size:1.8rem;margin-bottom:20px}
+    .cp-right{width:300px;position:sticky;top:90px}
+    .cp-card{border:2.5px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;padding:20px}
+    .cp-card h2{font-size:.95rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px}
+    .cp-item{display:grid;grid-template-columns:80px 1fr auto;gap:14px;padding:14px 0;border-bottom:1px solid #e0d9cf;align-items:start}
+    .cp-item:last-child{border-bottom:none}
+    .cp-item img{width:80px;height:80px;object-fit:cover;border-radius:10px;border:2px solid #111}
+    .cp-item__placeholder{width:80px;height:80px;background:#e8e0d4;border-radius:10px;border:2px solid #111}
+    .cp-item__name{font-weight:700;font-size:.92rem;margin-bottom:4px}
+    .cp-item__price{font-size:.85rem;color:#766A62;margin-bottom:8px}
+    .cp-item__qty{display:flex;align-items:center;gap:8px}
+    .cp-item__qty button{width:28px;height:28px;border:2px solid #111;border-radius:6px;background:#FBF7F0;cursor:pointer;font-weight:900;font-size:.9rem;font-family:inherit}
+    .cp-item__qty span{font-weight:700;font-size:.9rem;min-width:20px;text-align:center}
+    .cp-item__remove{background:none;border:none;cursor:pointer;color:#B12E2A;font-size:.8rem;font-weight:700;text-decoration:underline;font-family:inherit;padding:0;margin-top:6px;display:block}
+    .cp-item__sub{font-weight:800;font-size:.95rem;color:#B12E2A;text-align:right}
+    .cp-row{display:flex;justify-content:space-between;font-size:.93rem;padding:5px 0}
+    .cp-row.total{font-weight:900;font-size:1.05rem;border-top:2px solid #111;padding-top:12px;margin-top:4px}
+    .cp-row.free{color:#2a7a2a;font-weight:700}
+    .btn-checkout-main{display:block;width:100%;padding:14px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:12px;font-weight:900;font-size:1rem;text-align:center;text-decoration:none;box-shadow:4px 4px 0 #111;margin-top:14px;font-family:inherit}
+    .btn-checkout-main:hover{background:#7E1D1B}
+    .cp-secure{text-align:center;font-size:.8rem;color:#766A62;margin-top:10px}
+    .cp-continue{display:block;text-align:center;margin-top:10px;font-size:.85rem;color:#2E536D;font-weight:600;text-decoration:none}
+    .cp-continue:hover{text-decoration:underline}
+    .cp-empty{text-align:center;padding:60px 20px}
+    .cp-empty svg{opacity:.3;margin-bottom:16px}
+    .cp-empty h2{font-family:var(--font-display);font-size:1.6rem;margin-bottom:12px}
+    .cp-empty a{display:inline-block;padding:12px 24px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:10px;font-weight:800;text-decoration:none;box-shadow:4px 4px 0 #111}
+    @media(max-width:680px){.cp-wrap{flex-direction:column}.cp-right{width:100%;position:static}}
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/cart.js"></script>
+  <script defer src="js/cart-page.js"></script>
+</head>
+<body data-page="cart" class="no-bottom-nav">
+  <header id="site-header"></header>
+  <main id="main">
+    <div class="cp-wrap" id="cp-wrap">
+      <div class="cp-left" id="cp-left">
+        <h1 class="cp-heading" id="cp-heading">YOUR CART</h1>
+        <div id="cp-items"></div>
+      </div>
+      <div class="cp-right" id="cp-right">
+        <div class="cp-card" id="cp-summary"></div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

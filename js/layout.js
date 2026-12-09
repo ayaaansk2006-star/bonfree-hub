@@ -151,7 +151,8 @@ window.BF = window.BF || {};
           '<li><a href="offers.html">Exclusive offers</a></li><li><a href="about.html">About BONFREE</a></li></ul></div>' +
         '<div><h4>Loyalty</h4><ul>' +
           '<li><a href="card.html">My stamp card</a></li><li><a href="rewards.html">My rewards</a></li>' +
-          '<li><a href="index.html#how">How it works</a></li><li><a href="review.html">Review our store</a></li></ul></div>' +
+          '<li><a href="index.html#how">How it works</a></li><li><a href="review.html">Review our store</a></li>' +
+          '<li><a href="my-orders.html">My orders</a></li></ul></div>' +
         '<div><h4>Visit</h4><ul class="footer-contact">' +
           (b.address ? "<li>" + BF.icons.pin + "<span>" + esc(b.address) + "</span></li>" : "") +
           (b.hours ? "<li>" + BF.icons.clock + "<span>" + esc(b.hours) + "</span></li>" : "") +

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Checkout — BONFREE</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF7F0">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/bf.css">
+  <link rel="stylesheet" href="css/site.css">
+  <style>
+    .co-wrap{max-width:620px;margin:32px auto;padding:0 16px 80px}
+    .co-wrap h1{font-family:var(--font-display);font-size:2rem;margin-bottom:20px}
+    .co-steps{display:flex;align-items:center;gap:0;margin-bottom:28px;font-size:.85rem;font-weight:700}
+    .co-step{padding:8px 14px;border:2.5px solid #111;border-radius:10px;background:#fff;color:#766A62;white-space:nowrap}
+    .co-step.active{background:#B12E2A;color:#fff;border-color:#B12E2A}
+    .co-step-arrow{padding:0 6px;color:#ccc;font-size:1rem}
+    .co-section{border:2.5px solid #111;border-radius:14px;background:#fff;box-shadow:4px 4px 0 #111;padding:22px;margin-bottom:20px}
+    .co-section h2{font-size:.95rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;margin-bottom:16px}
+    .co-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+    .co-field label{font-weight:700;font-size:.88rem}
+    .co-field input,.co-field select{border:2.5px solid #111;border-radius:10px;padding:11px 14px;font-size:1rem;font-family:var(--font-body);background:#FBF7F0;outline:none}
+    .co-field input:focus,.co-field select:focus{border-color:#B12E2A;box-shadow:0 0 0 3px rgba(177,46,42,.15)}
+    .co-field input.error,.co-field select.error{border-color:#B12E2A}
+    .co-err{color:#B12E2A;font-size:.8rem;margin-top:3px;display:none}
+    .co-err.show{display:block}
+    .co-btn-row{display:flex;gap:12px;margin-top:4px}
+    .btn-co-next{flex:1;padding:13px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:12px;font-weight:900;font-size:1rem;cursor:pointer;box-shadow:4px 4px 0 #111;font-family:inherit}
+    .btn-co-next:hover{background:#7E1D1B}
+    .btn-co-back{padding:13px 20px;background:#fff;color:#111;border:2.5px solid #111;border-radius:12px;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:3px 3px 0 #111;font-family:inherit}
+    .co-review-item{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid #e0d9cf}
+    .co-review-item:last-child{border-bottom:none}
+    .co-review-item img{width:52px;height:52px;object-fit:cover;border-radius:8px;border:1.5px solid #111}
+    .co-review-item__placeholder{width:52px;height:52px;background:#e8e0d4;border-radius:8px;border:1.5px solid #111}
+    .co-review-item__name{font-weight:700;font-size:.88rem}
+    .co-review-item__meta{font-size:.8rem;color:#766A62}
+    .co-review-item__price{font-weight:800;font-size:.9rem;color:#B12E2A}
+    .co-addr-block{background:#FBF7F0;border:1.5px solid #ccc;border-radius:8px;padding:12px;font-size:.88rem;line-height:1.6;margin-bottom:12px}
+    .co-price-row{display:flex;justify-content:space-between;padding:5px 0;font-size:.93rem}
+    .co-price-row.total{font-weight:900;font-size:1.05rem;border-top:2px solid #111;padding-top:12px;margin-top:4px}
+    .co-price-row.free{color:#2a7a2a;font-weight:700}
+    .btn-place-order{display:block;width:100%;padding:15px;background:#B12E2A;color:#fff;border:2.5px solid #111;border-radius:12px;font-weight:900;font-size:1.1rem;cursor:pointer;box-shadow:4px 4px 0 #111;font-family:inherit;margin-top:16px}
+    .btn-place-order:hover{background:#7E1D1B}
+    .co-pod-note{text-align:center;font-size:.82rem;color:#766A62;margin-top:10px}
+    .co-panel{display:none}
+    .co-panel.active{display:block}
+  </style>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+  <script defer src="js/config.js"></script>
+  <script defer src="js/supabase.js"></script>
+  <script defer src="js/layout.js"></script>
+  <script defer src="js/main.js"></script>
+  <script defer src="js/cart.js"></script>
+  <script defer src="js/checkout.js"></script>
+</head>
+<body data-page="checkout" class="no-bottom-nav">
+  <header id="site-header"></header>
+  <main id="main">
+    <div class="co-wrap">
+      <h1>Checkout</h1>
+
+      <div class="co-steps">
+        <span class="co-step active" id="co-step-1">① Details</span>
+        <span class="co-step-arrow">→</span>
+        <span class="co-step" id="co-step-2">② Address</span>
+        <span class="co-step-arrow">→</span>
+        <span class="co-step" id="co-step-3">③ Review</span>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="co-panel active" id="co-panel-1">
+        <div class="co-section">
+          <h2>Contact Details</h2>
+          <div class="co-field">
+            <label for="co-name">Full Name *</label>
+            <input id="co-name" type="text" placeholder="e.g. Ravi Sharma" autocomplete="name">
+            <span class="co-err" id="err-name">Please enter your name</span>
+          </div>
+          <div class="co-field">
+            <label for="co-phone">Mobile Number *</label>
+            <input id="co-phone" type="tel" placeholder="10-digit number" autocomplete="tel" maxlength="10">
+            <span class="co-err" id="err-phone">Enter a valid 10-digit number</span>
+          </div>
+          <div class="co-field">
+            <label for="co-email">Email (optional)</label>
+            <input id="co-email" type="email" placeholder="you@example.com" autocomplete="email">
+          </div>
+          <button class="btn-co-next" id="co-next-1">Next →</button>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="co-panel" id="co-panel-2">
+        <div class="co-section">
+          <h2>Delivery Address</h2>
+          <div class="co-field">
+            <label for="co-addr1">Address Line 1 *</label>
+            <input id="co-addr1" type="text" placeholder="House/Flat no., Street" autocomplete="address-line1">
+            <span class="co-err" id="err-addr1">Please enter your address</span>
+          </div>
+          <div class="co-field">
+            <label for="co-addr2">Address Line 2 (optional)</label>
+            <input id="co-addr2" type="text" placeholder="Area, Landmark" autocomplete="address-line2">
+          </div>
+          <div class="co-field">
+            <label for="co-city">City *</label>
+            <input id="co-city" type="text" placeholder="e.g. Mumbai" autocomplete="address-level2">
+            <span class="co-err" id="err-city">Please enter your city</span>
+          </div>
+          <div class="co-field">
+            <label for="co-state">State *</label>
+            <select id="co-state" autocomplete="address-level1">
+              <option value="">Select State</option>
+              <option>Maharashtra</option>
+              <option>Gujarat</option>
+              <option>Delhi</option>
+              <option>Karnataka</option>
+              <option>Tamil Nadu</option>
+              <option>Telangana</option>
+              <option>Rajasthan</option>
+              <option>Other</option>
+            </select>
+            <span class="co-err" id="err-state">Please select your state</span>
+          </div>
+          <div class="co-field">
+            <label for="co-pin">Pincode *</label>
+            <input id="co-pin" type="text" placeholder="6-digit pincode" maxlength="6" autocomplete="postal-code">
+            <span class="co-err" id="err-pin">Enter a valid 6-digit pincode</span>
+          </div>
+          <div class="co-btn-row">
+            <button class="btn-co-back" id="co-back-2">← Back</button>
+            <button class="btn-co-next" id="co-next-2">Next →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="co-panel" id="co-panel-3">
+        <div class="co-section">
+          <h2>Order Items</h2>
+          <div id="co-review-items"></div>
+          <div id="co-review-price"></div>
+        </div>
+        <div class="co-section">
+          <h2>Delivery Address</h2>
+          <div class="co-addr-block" id="co-review-addr"></div>
+          <h2>Contact</h2>
+          <div class="co-addr-block" id="co-review-contact"></div>
+        </div>
+        <div class="co-section">
+          <button class="btn-place-order" id="co-place-order">🛍️ Place Order (Pay on Delivery)</button>
+          <p class="co-pod-note">You pay when your order arrives 🚪</p>
+        </div>
+        <div style="margin-top:8px">
+          <button class="btn-co-back" id="co-back-3">← Back</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+</body>
+</html>

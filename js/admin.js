@@ -55,7 +55,8 @@ window.BF = window.BF || {};
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
     lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="11" rx="1.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
-    plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>'
+    plug: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></svg>',
+    hanger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4a2 2 0 0 1 2 2c0 1.1-.9 2-2 2m0 0L3 14h18L12 8z"/><path d="M3 14h18v2H3z"/></svg>'
   };
   A.ICON = ICON;
 
@@ -71,6 +72,9 @@ window.BF = window.BF || {};
     { key: "stamps",      label: "Transactions",       href: "stamps.html",      icon: "stamps",      perm: ["award_stamps", "view_reports", "view_customers"] },
     { key: "redemptions", label: "Redemptions",        href: "redemptions.html", icon: "redemptions", perm: "process_redemptions", badge: "pending" },
     { key: "purchases",   label: "Purchase Records",   href: "purchases.html",   icon: "purchases",   perm: ["award_stamps", "view_reports", "view_customers"] },
+    { group: "Store" },
+    { key: "products", label: "Products", href: "products.html", icon: "hanger",    perm: "manage_content" },
+    { key: "orders",   label: "Orders",   href: "orders.html",   icon: "purchases", perm: "manage_content" },
     { group: "Marketing" },
     { key: "discount-ai", label: "Discount AI",          href: "discount-ai.html", icon: "plug",        perm: "manage_campaigns" },
     { key: "campaigns",   label: "Offers & Campaigns", href: "campaigns.html",   icon: "campaigns",   perm: "manage_campaigns" },
